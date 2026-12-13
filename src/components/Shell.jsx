@@ -1,10 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  ChevronDown,
   Clock,
   Home,
   Menu,
@@ -13,6 +13,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2,
   Users,
   X
@@ -66,38 +67,76 @@ export function Shell({ children }) {
     companion
   } = useVictim();
 
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sessionNotice, setSessionNotice] = useState("");
-  const menuBtnRef = useRef(null);
 
+  const headerRef = useRef(null);
+  const triggerRefs = useRef({});
+  const settingsBtnRef = useRef(null);
+  const mobileMenuBtnRef = useRef(null);
+
+  // Build top-level Home link and grouped dropdowns dynamically from MODULES
+  const { homeModule, navGroups } = useMemo(() => {
+    const home = MODULES.find(m => m.id === "overview") || MODULES[0];
+    const groupsMap = new Map();
+    MODULES.forEach(m => {
+      if (m.id === "overview") return;
+      const g = m.group || "More";
+      if (!groupsMap.has(g)) groupsMap.set(g, []);
+      groupsMap.get(g).push(m);
+    });
+    const groups = Array.from(groupsMap.entries()).map(([label, items]) => ({
+      label,
+      items
+    }));
+    return { homeModule: home, navGroups: groups };
+  }, []);
+
+  const canHover = () =>
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(hover: hover)").matches;
+
+  // Close dropdowns / popovers / mobile menu on click outside or Escape
   useEffect(() => {
-    if (!menuOpen) return;
-    const onKeyDown = e => {
-      if (e.key === "Escape") {
-        setMenuOpen(false);
-        menuBtnRef.current?.focus();
+    const onPointerDown = e => {
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
+        setOpenDropdown(null);
+        setSettingsOpen(false);
+        setMobileMenuOpen(false);
       }
     };
+    const onKeyDown = e => {
+      if (e.key !== "Escape") return;
+      if (openDropdown) {
+        const key = openDropdown;
+        setOpenDropdown(null);
+        triggerRefs.current[key]?.focus();
+      } else if (settingsOpen) {
+        setSettingsOpen(false);
+        settingsBtnRef.current?.focus();
+      } else if (mobileMenuOpen) {
+        setMobileMenuOpen(false);
+        mobileMenuBtnRef.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [menuOpen]);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openDropdown, settingsOpen, mobileMenuOpen]);
 
   const handleNavClick = (e, id) => {
     e.preventDefault();
     navigate(id);
-    setMenuOpen(false);
+    setOpenDropdown(null);
+    setSettingsOpen(false);
+    setMobileMenuOpen(false);
   };
-
-  // Group sidebar modules
-  const grouped = [];
-  let lastGroup = null;
-  MODULES.forEach(m => {
-    if (m.group && m.group !== lastGroup) {
-      grouped.push({ type: "group", label: m.group });
-      lastGroup = m.group;
-    }
-    grouped.push({ type: "item", module: m });
-  });
 
   const demoIdx = DEMO_SEQUENCE.indexOf(route);
   const showDemoBar = demoMode && demoIdx >= 0;
@@ -106,181 +145,230 @@ export function Shell({ children }) {
 
   return (
     <>
-      <div className="tricolour" aria-hidden="true" />
-      <header className="gov-topbar">
-        <div className="gov-topbar-inner">
-          <div className="gov-topbar-left">
-            <span className="gov-tag">CyberSeva · Citizen Cyber Safety Portal</span>
-          </div>
-          <div className="gov-topbar-right">
-            <div className="ctl-group" role="group" aria-label="Text size">
-              <button
-                type="button"
-                className="gov-ctl"
-                aria-pressed={fontScale === "sm"}
-                onClick={() => setFontScale("sm")}
-                title="Smaller text"
-              >
-                A-
-              </button>
-              <button
-                type="button"
-                className="gov-ctl"
-                aria-pressed={fontScale === "md"}
-                onClick={() => setFontScale("md")}
-                title="Default text"
-              >
-                A
-              </button>
-              <button
-                type="button"
-                className="gov-ctl"
-                aria-pressed={fontScale === "lg"}
-                onClick={() => setFontScale("lg")}
-                title="Larger text"
-              >
-                A+
-              </button>
-            </div>
-            <div className="ctl-group" role="group" aria-label="Color mode">
-              <button
-                type="button"
-                className="gov-ctl"
-                aria-pressed={theme === "light"}
-                onClick={() => setTheme("light")}
-              >
-                Light
-              </button>
-              <button
-                type="button"
-                className="gov-ctl"
-                aria-pressed={theme === "dark"}
-                onClick={() => setTheme("dark")}
-              >
-                Dark
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+      <header className="site-header" ref={headerRef}>
+        <div className="tricolour" aria-hidden="true" />
+        <div className="header-inner">
+          <a
+            className="masthead-brand"
+            href={`#${homeModule.id}`}
+            onClick={e => handleNavClick(e, homeModule.id)}
+            aria-label="CyberSeva home"
+          >
+            <BrandMark />
+            <span className="brand-copy">
+              <strong className="brand-name">CYBERSEVA</strong>
+              <span className="brand-sub">Help after online fraud</span>
+            </span>
+          </a>
 
-      <div className="gov-masthead">
-        <div className="gov-masthead-inner">
-          <div className="masthead-left">
-            <button
-              ref={menuBtnRef}
-              type="button"
-              className="btn ghost small menu-btn"
-              aria-expanded={menuOpen}
-              aria-controls="cyberseva-nav"
-              onClick={() => setMenuOpen(v => !v)}
-            >
-              {menuOpen ? <X size={16} strokeWidth={1.5} /> : <Menu size={16} strokeWidth={1.5} />}
-              <span>Menu</span>
-            </button>
+          {/* Desktop Navigation */}
+          <nav className="desktop-nav" aria-label="Primary navigation">
             <a
-              className="masthead-brand"
-              href="#overview"
-              onClick={e => handleNavClick(e, "overview")}
-              aria-label="CyberSeva home"
+              href={`#${homeModule.id}`}
+              className={`nav-top-link${route === homeModule.id ? " active" : ""}`}
+              aria-current={route === homeModule.id ? "page" : undefined}
+              onClick={e => handleNavClick(e, homeModule.id)}
             >
-              <BrandMark />
-              <span className="brand-copy">
-                <strong className="brand-name">CYBERSEVA</strong>
-                <span className="brand-sub">Citizen cyber fraud response and recovery</span>
-              </span>
+              {homeModule.label}
             </a>
-          </div>
 
-          <div className="helpline-anchor" role="region" aria-label="Emergency helpline 1930">
-            <PhoneCall size={16} strokeWidth={1.5} className="helpline-icon" />
-            <div className="helpline-text">
-              <span className="helpline-label">Financial fraud helpline</span>
-              <span className="helpline-number mono">1930</span>
-            </div>
-            <span className="helpline-divider" aria-hidden="true" />
-            <a
-              className="helpline-link"
-              href="https://cybercrime.gov.in/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              cybercrime.gov.in
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <div className="app-shell">
-        {menuOpen && (
-          <>
-            <div
-              className="nav-backdrop"
-              onClick={() => setMenuOpen(false)}
-              aria-hidden="true"
-            />
-            <aside
-              id="cyberseva-nav"
-              className="rail open"
-              aria-label="Portal navigation"
-            >
-          <div className="rail-header">
-            <span className="rail-title">Navigation</span>
-            <button
-              type="button"
-              className="btn ghost small"
-              aria-label="Close navigation menu"
-              onClick={() => {
-                setMenuOpen(false);
-                menuBtnRef.current?.focus();
-              }}
-            >
-              <X size={16} strokeWidth={1.5} />
-            </button>
-          </div>
-          <nav className="nav-box" aria-label="Modules">
-            {grouped.map((entry, idx) => {
-              if (entry.type === "group") {
-                return (
-                  <div key={`g-${idx}`} className="nav-grp">
-                    {entry.label}
-                  </div>
-                );
-              }
-              const m = entry.module;
-              const Icon = NAV_ICONS[m.id] || Home;
-              const active = route === m.id;
+            {navGroups.map(group => {
+              const isOpen = openDropdown === group.label;
+              const isGroupActive = group.items.some(item => item.id === route);
               return (
-                <a
-                  key={m.id}
-                  href={`#${m.id}`}
-                  className={`nav-link${active ? " active" : ""}`}
-                  aria-current={active ? "page" : undefined}
-                  onClick={e => handleNavClick(e, m.id)}
+                <div
+                  key={group.label}
+                  className={`nav-dd-wrap${isOpen ? " open" : ""}`}
+                  onMouseEnter={() => {
+                    if (canHover()) {
+                      setOpenDropdown(group.label);
+                      setSettingsOpen(false);
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    if (canHover()) {
+                      setOpenDropdown(prev => (prev === group.label ? null : prev));
+                    }
+                  }}
                 >
-                  <span className="nav-icon-box">
-                    <Icon size={16} strokeWidth={1.5} />
-                  </span>
-                  <span>{m.label}</span>
-                </a>
+                  <button
+                    ref={el => { triggerRefs.current[group.label] = el; }}
+                    type="button"
+                    className={`nav-top-link nav-dd-trigger${isGroupActive ? " active" : ""}`}
+                    aria-expanded={isOpen}
+                    aria-haspopup="true"
+                    onClick={() => {
+                      setSettingsOpen(false);
+                      setOpenDropdown(prev => (prev === group.label ? null : group.label));
+                    }}
+                  >
+                    <span>{group.label}</span>
+                    <ChevronDown size={15} strokeWidth={1.75} className="nav-chevron" aria-hidden="true" />
+                  </button>
+
+                  {isOpen && (
+                    <div className="nav-dd-panel" role="menu" aria-label={group.label}>
+                      {group.items.map(item => {
+                        const Icon = NAV_ICONS[item.id] || Home;
+                        const active = route === item.id;
+                        return (
+                          <a
+                            key={item.id}
+                            href={`#${item.id}`}
+                            role="menuitem"
+                            className={`nav-dd-item${active ? " active" : ""}`}
+                            aria-current={active ? "page" : undefined}
+                            onClick={e => handleNavClick(e, item.id)}
+                          >
+                            <Icon size={17} strokeWidth={1.6} className="nav-dd-icon" aria-hidden="true" />
+                            <span>{item.label}</span>
+                          </a>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </nav>
 
-          <div className="sos-card">
-            <div className="sos-head">
-              <AlertTriangle size={16} strokeWidth={1.5} />
-              <span>Golden Hour action</span>
-            </div>
-            <p className="sos-num mono">Call 1930</p>
-            <p className="sos-desc">
-              If money left your account, call 1930 immediately and notify your bank on the official card number.
-            </p>
-          </div>
-            </aside>
-          </>
-        )}
+          {/* Right-side utility & emergency controls */}
+          <div className="header-actions">
+            <div className="settings-wrap">
+              <button
+                ref={settingsBtnRef}
+                type="button"
+                className="btn ghost small settings-btn"
+                aria-expanded={settingsOpen}
+                aria-haspopup="true"
+                aria-label="Text & colours"
+                onClick={() => {
+                  setOpenDropdown(null);
+                  setMobileMenuOpen(false);
+                  setSettingsOpen(v => !v);
+                }}
+              >
+                <SlidersHorizontal size={16} strokeWidth={1.6} aria-hidden="true" />
+                <span className="settings-btn-label">Text &amp; colours</span>
+              </button>
 
+              {settingsOpen && (
+                <div className="settings-popover" role="dialog" aria-label="Text size and colour mode">
+                  <div className="settings-row">
+                    <span className="label">Text size</span>
+                    <div className="seg" role="group" aria-label="Text size">
+                      <button
+                        type="button"
+                        aria-pressed={fontScale === "sm"}
+                        onClick={() => setFontScale("sm")}
+                      >
+                        Smaller
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={fontScale === "md"}
+                        onClick={() => setFontScale("md")}
+                      >
+                        Normal
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={fontScale === "lg"}
+                        onClick={() => setFontScale("lg")}
+                      >
+                        Larger
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="settings-row">
+                    <span className="label">Colours</span>
+                    <div className="seg" role="group" aria-label="Colour mode">
+                      <button
+                        type="button"
+                        aria-pressed={theme === "light"}
+                        onClick={() => setTheme("light")}
+                      >
+                        Light
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={theme === "dark"}
+                        onClick={() => setTheme("dark")}
+                      >
+                        Dark
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <a className="btn call-btn small" href="tel:1930">
+              <PhoneCall size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>Call 1930</span>
+            </a>
+
+            <button
+              ref={mobileMenuBtnRef}
+              type="button"
+              className="btn ghost small mobile-menu-toggle"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-panel"
+              onClick={() => {
+                setSettingsOpen(false);
+                setMobileMenuOpen(v => !v);
+              }}
+            >
+              {mobileMenuOpen ? <X size={18} strokeWidth={1.75} /> : <Menu size={18} strokeWidth={1.75} />}
+              <span>Menu</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile full-width navigation panel */}
+        {mobileMenuOpen && (
+          <nav
+            id="mobile-nav-panel"
+            className="mobile-nav-panel"
+            aria-label="Mobile navigation"
+          >
+            <a
+              href={`#${homeModule.id}`}
+              className={`mobile-nav-link${route === homeModule.id ? " active" : ""}`}
+              aria-current={route === homeModule.id ? "page" : undefined}
+              onClick={e => handleNavClick(e, homeModule.id)}
+            >
+              <Home size={18} strokeWidth={1.6} aria-hidden="true" />
+              <span>{homeModule.label}</span>
+            </a>
+
+            {navGroups.map(group => (
+              <div key={group.label} className="mobile-nav-group">
+                <div className="mobile-nav-heading">{group.label}</div>
+                {group.items.map(item => {
+                  const Icon = NAV_ICONS[item.id] || Home;
+                  const active = route === item.id;
+                  return (
+                    <a
+                      key={item.id}
+                      href={`#${item.id}`}
+                      className={`mobile-nav-link${active ? " active" : ""}`}
+                      aria-current={active ? "page" : undefined}
+                      onClick={e => handleNavClick(e, item.id)}
+                    >
+                      <Icon size={18} strokeWidth={1.6} aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+        )}
+      </header>
+
+      <div className="app-shell">
         <main className="main-content">
           {showDemoBar && (
             <div className="demobar" role="region" aria-label="Guided demo walkthrough">
@@ -338,7 +426,7 @@ export function Shell({ children }) {
           {showSyncBanner && (
             <div className="sync-banner" role="status">
               <span className="small">
-                <strong>Synced from Incident Helpdesk:</strong>{" "}
+                <strong>Synced from your case:</strong>{" "}
                 {incident.summaryText || "Using your reported conversation facts"}
               </span>
               <div className="row">
@@ -347,7 +435,7 @@ export function Shell({ children }) {
                   className="btn ghost small"
                   onClick={() => navigate("companion")}
                 >
-                  Back to Helpdesk
+                  Back to Get help now
                 </button>
                 <button
                   type="button"
