@@ -6,7 +6,12 @@ import {
   extractFactsFromTurn,
   pickNextQuestion
 } from "../core/companionEngine.js";
-import { getStorageStatus } from "../services/caseSyncService.js";
+import {
+  deleteCaseDraft,
+  getStorageStatus,
+  loadCaseDraft,
+  saveCaseDraft
+} from "../services/caseSyncService.js";
 
 export const MODULES = [
   { id: "overview", label: "Home", group: "" },
@@ -72,6 +77,7 @@ export function VictimProvider({ children }) {
   const [simpleView, setSimpleViewState] = useState(() => getInitialSimpleView());
   const [recoveryDone, setRecoveryDone] = useState({});
   const [analyzerSeedText, setAnalyzerSeedText] = useState(null);
+  const [savedCaseId, setSavedCaseId] = useState("");
 
   // Companion state (kept in memory; optional Gemini key never persisted)
   const [compMessages, setCompMessages] = useState([INITIAL_BOT_MESSAGE]);
@@ -190,6 +196,36 @@ export function VictimProvider({ children }) {
     setRecoveryDone(prev => ({ ...prev, [id]: !prev[id] }));
   }, []);
 
+  const saveCase = useCallback(async () => {
+    const activeIncident = companionSynced ? incident : (compIncident.summaryText || compIncident.rawNarrative || compIncident.reportedEvents?.length ? compIncident : incident);
+    const res = await saveCaseDraft(activeIncident, savedCaseId || null);
+    if (res.ok && res.caseId) {
+      setSavedCaseId(res.caseId);
+    }
+    return res;
+  }, [compIncident, companionSynced, incident, savedCaseId]);
+
+  const resumeCase = useCallback(async id => {
+    const res = await loadCaseDraft(id);
+    if (res.ok && res.incident) {
+      setIncidentState(res.incident);
+      setCompIncident(res.incident);
+      setCompanionSynced(true);
+      setSavedCaseId(res.caseId || "");
+      persistSession(res.incident, true);
+    }
+    return res;
+  }, [persistSession]);
+
+  const deleteSavedCase = useCallback(async () => {
+    if (!savedCaseId) return { ok: false, error: "No saved Case ID" };
+    const res = await deleteCaseDraft(savedCaseId);
+    if (res.ok) {
+      setSavedCaseId("");
+    }
+    return res;
+  }, [savedCaseId]);
+
   const resetCompanion = useCallback((alsoResetGlobal = false) => {
     const empty = createEmptyIncident();
     empty.source = "companion";
@@ -306,6 +342,10 @@ export function VictimProvider({ children }) {
     updateIncident,
     resetToDemo,
     clearSessionData,
+    savedCaseId,
+    saveCase,
+    resumeCase,
+    deleteSavedCase,
     storageStatus: getStorageStatus(),
     companion: {
       messages: compMessages,
@@ -348,6 +388,10 @@ export function VictimProvider({ children }) {
     updateIncident,
     resetToDemo,
     clearSessionData,
+    savedCaseId,
+    saveCase,
+    resumeCase,
+    deleteSavedCase,
     compMessages,
     compIncident,
     compActiveTab,

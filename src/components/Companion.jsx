@@ -25,6 +25,17 @@ function splitBotReply(text) {
   return { short, rest: clean };
 }
 
+function renderFormattedText(text) {
+  const str = String(text || "");
+  const parts = str.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
 export function Companion() {
   const { companion, navigate } = useVictim();
   const {
@@ -126,206 +137,206 @@ export function Companion() {
       <div className={hasFacts ? "grid2" : "stack"}>
         {/* Chat Card */}
         <div className="card stack">
-          <div className="stack-xs" aria-live="polite">
-            {messages.map((m, idx) => {
-              const isBot = m.who === "bot";
-              const { short, rest } = isBot ? splitBotReply(m.text) : { short: m.text, rest: "" };
-              return (
-                <div key={idx} className={`msg-bubble ${isBot ? "bot" : "user"}`}>
-                  <p>{short}</p>
-                  {rest && (
-                    <details className="secondary-panel">
-                      <summary className="small">{EN_COPY.companion.readMore}</summary>
-                      <p className="small">{rest}</p>
-                    </details>
-                  )}
-                  {m.chips?.length > 0 && idx === messages.length - 1 && (
-                    <div className="row mt-2">
-                      {m.chips.slice(0, 3).map((chip, cIdx) => (
-                        <button
-                          key={cIdx}
-                          type="button"
-                          className="chip-btn"
-                          onClick={() => sendMessage(chip)}
-                        >
-                          {chip}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            <div ref={msgEndRef} />
-          </div>
-
-          <div className="row">
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={toggleVoice}
-              aria-pressed={listening}
-            >
-              {listening ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
-              <span>{listening ? EN_COPY.companion.stopSpeakBtn : EN_COPY.companion.speakBtn}</span>
-            </button>
-
-            <div className="seg" role="group" aria-label="Language">
-              <button
-                type="button"
-                aria-pressed={speechLang === "en-IN"}
-                onClick={() => setSpeechLang("en-IN")}
-              >
-                English
-              </button>
-              <button
-                type="button"
-                lang="hi"
-                aria-pressed={speechLang === "hi-IN"}
-                onClick={() => setSpeechLang("hi-IN")}
-              >
-                हिन्दी
-              </button>
-              <button
-                type="button"
-                lang="kn"
-                aria-pressed={speechLang === "kn-IN"}
-                onClick={() => setSpeechLang("kn-IN")}
-              >
-                ಕನ್ನಡ
-              </button>
+            <div className="companion-chat-frame" aria-live="polite">
+              {messages.map((m, idx) => {
+                const isBot = m.who === "bot";
+                const { short, rest } = isBot ? splitBotReply(m.text) : { short: m.text, rest: "" };
+                return (
+                  <div key={idx} className={`msg-bubble ${isBot ? "bot" : "user"}`}>
+                    <p>{renderFormattedText(short)}</p>
+                    {rest && (
+                      <details className="secondary-panel">
+                        <summary className="small">{EN_COPY.companion.readMore}</summary>
+                        <p className="small">{renderFormattedText(rest)}</p>
+                      </details>
+                    )}
+                    {m.chips?.length > 0 && idx === messages.length - 1 && (
+                      <div className="row mt-2">
+                        {m.chips.slice(0, 3).map((chip, cIdx) => (
+                          <button
+                            key={cIdx}
+                            type="button"
+                            className="chip-btn"
+                            onClick={() => sendMessage(chip)}
+                          >
+                            {chip}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              <div ref={msgEndRef} />
             </div>
-          </div>
 
-          <div>
-            <label className="label" htmlFor="compInput">
-              {EN_COPY.companion.inputLabel}
-            </label>
-            <textarea
-              id="compInput"
-              rows={3}
-              value={inputText}
-              onChange={e => setInputText(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSend();
-                }
-              }}
-            />
-          </div>
-
-          {voiceStatus && (
-            <p className="small err-text" role="status">
-              {voiceStatus}
-            </p>
-          )}
-
-          <div className="row">
-            <button
-              type="button"
-              className="btn"
-              disabled={processing}
-              onClick={handleSend}
-            >
-              <Send size={16} aria-hidden="true" />
-              <span>{EN_COPY.companion.sendBtn}</span>
-            </button>
-          </div>
-
-          <div className="example-chips">
-            <span className="label">{EN_COPY.common.tryExample}</span>
             <div className="row">
-              {QUICK_SCENARIOS.slice(0, 4).map((sc, idx) => (
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={toggleVoice}
+                aria-pressed={listening}
+              >
+                {listening ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
+                <span>{listening ? EN_COPY.companion.stopSpeakBtn : EN_COPY.companion.speakBtn}</span>
+              </button>
+
+              <div className="seg" role="group" aria-label="Language">
                 <button
-                  key={sc.label}
                   type="button"
-                  className="chip-btn"
-                  onClick={() => sendMessage(sc.text)}
+                  aria-pressed={speechLang === "en-IN"}
+                  onClick={() => setSpeechLang("en-IN")}
                 >
-                  {PLAIN_SCENARIO_LABELS[idx] || sc.label}
+                  English
                 </button>
-              ))}
+                <button
+                  type="button"
+                  lang="hi"
+                  aria-pressed={speechLang === "hi-IN"}
+                  onClick={() => setSpeechLang("hi-IN")}
+                >
+                  हिन्दी
+                </button>
+                <button
+                  type="button"
+                  lang="kn"
+                  aria-pressed={speechLang === "kn-IN"}
+                  onClick={() => setSpeechLang("kn-IN")}
+                >
+                  ಕನ್ನಡ
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
 
-        {/* Right panel: hidden until first message is analysed */}
-        {hasFacts && risk && (
-          <div className="card stack" aria-live="polite">
-            <h2>{EN_COPY.companion.whatWeFound}</h2>
-            <StatusVerdict level={risk.level} subtitle={`Looks like a ${catLabel}.`} />
-
-            <div className="stack-xs">
-              <h3>{EN_COPY.companion.doTheseNow}</h3>
-              <ul className="plain">
-                {plan.map(step => (
-                  <li key={step.id}>{plainActionTitle(step.id, step.title)}</li>
-                ))}
-              </ul>
+            <div>
+              <label className="label" htmlFor="compInput">
+                {EN_COPY.companion.inputLabel}
+              </label>
+              <textarea
+                id="compInput"
+                rows={3}
+                value={inputText}
+                onChange={e => setInputText(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                  }
+                }}
+              />
             </div>
+
+            {voiceStatus && (
+              <p className="small err-text" role="status">
+                {voiceStatus}
+              </p>
+            )}
 
             <div className="row">
-              <FlowButton
-                text={EN_COPY.common.call1930}
-                href="tel:1930"
-                variant="primary"
-                size="md"
-                icon={<PhoneCall size={18} aria-hidden="true" />}
-              />
               <button
                 type="button"
                 className="btn"
-                onClick={() => navigate("recovery")}
+                disabled={processing}
+                onClick={handleSend}
               >
-                <span>{EN_COPY.companion.openTodoBtn}</span>
-                <ArrowRight size={16} aria-hidden="true" />
+                <Send size={16} aria-hidden="true" />
+                <span>{EN_COPY.companion.sendBtn}</span>
               </button>
             </div>
 
-            <details className="secondary-panel">
-              <summary className="small">{EN_COPY.common.moreDetails}</summary>
-              <div className="stack-xs small">
-                {risk.reasons?.length > 0 && (
-                  <div>
-                    <strong>Why we think so</strong>
-                    <ul className="plain">
-                      {risk.reasons.map((r, i) => <li key={i}>{r}</li>)}
-                    </ul>
-                  </div>
-                )}
-                {laws.length > 0 && (
-                  <div>
-                    <strong>Which laws apply</strong>
-                    <ul className="plain">
-                      {laws.map(l => (
-                        <li key={l.code}>
-                          {l.code} — {l.title}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                <div>
-                  <strong>What you told us / what we guess</strong>
-                  <p className="muted">
-                    You told us: {incident.summaryText || "your message"}. We guess: {catLabel}.
-                  </p>
-                </div>
+            <div className="example-chips">
+              <span className="label">{EN_COPY.common.tryExample}</span>
+              <div className="row">
+                {QUICK_SCENARIOS.slice(0, 4).map((sc, idx) => (
+                  <button
+                    key={sc.label}
+                    type="button"
+                    className="chip-btn"
+                    onClick={() => sendMessage(sc.text)}
+                  >
+                    {PLAIN_SCENARIO_LABELS[idx] || sc.label}
+                  </button>
+                ))}
               </div>
-            </details>
+            </div>
+          </div>
+
+          {/* Right panel: hidden until first message is analysed */}
+          {hasFacts && risk && (
+            <div className="card stack" aria-live="polite">
+              <h2>{EN_COPY.companion.whatWeFound}</h2>
+              <StatusVerdict level={risk.level} subtitle={`Looks like a ${catLabel}.`} />
+
+              <div className="stack-xs">
+                <h3>{EN_COPY.companion.doTheseNow}</h3>
+                <ul className="plain">
+                  {plan.map(step => (
+                    <li key={step.id}>{plainActionTitle(step.id, step.title)}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="row">
+                <FlowButton
+                  text={EN_COPY.common.call1930}
+                  href="tel:1930"
+                  variant="primary"
+                  size="md"
+                  icon={<PhoneCall size={18} aria-hidden="true" />}
+                />
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => navigate("recovery")}
+                >
+                  <span>{EN_COPY.companion.openTodoBtn}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+
+              <details className="secondary-panel">
+                <summary className="small">{EN_COPY.common.moreDetails}</summary>
+                <div className="stack-xs small">
+                  {risk.reasons?.length > 0 && (
+                    <div>
+                      <strong>Why we think so</strong>
+                      <ul className="plain">
+                        {risk.reasons.map((r, i) => <li key={i}>{r}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {laws.length > 0 && (
+                    <div>
+                      <strong>Which laws apply</strong>
+                      <ul className="plain">
+                        {laws.map(l => (
+                          <li key={l.code}>
+                            {l.code} — {l.title}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <div>
+                    <strong>What you told us / what we guess</strong>
+                    <p className="muted">
+                      You told us: {incident.summaryText || "your message"}. We guess: {catLabel}.
+                    </p>
+                  </div>
+                </div>
+              </details>
+            </div>
+          )}
+        </div>
+
+        {hasFacts && (
+          <div className="next-step-bar">
+            <button type="button" className="btn" onClick={() => navigate("recovery")}>
+              <span>{EN_COPY.companion.nextLabel}</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
           </div>
         )}
-      </div>
-
-      {hasFacts && (
-        <div className="next-step-bar">
-          <button type="button" className="btn" onClick={() => navigate("recovery")}>
-            <span>{EN_COPY.companion.nextLabel}</span>
-            <ArrowRight size={16} aria-hidden="true" />
-          </button>
-        </div>
-      )}
     </section>
   );
 }

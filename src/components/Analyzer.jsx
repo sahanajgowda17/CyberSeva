@@ -87,17 +87,24 @@ export function Analyzer() {
 
   const todoBullets = a
     ? [
-        ...a.actions.map(k => I18N[lang][k]).filter(Boolean),
-        I18N[lang][a.actions.length ? "call" : "none"]
-      ].slice(0, 3)
+      ...a.actions.map(k => I18N[lang][k]).filter(Boolean),
+      ...(verdict !== "clear"
+        ? [
+          "Do not click links or share OTP/PIN. Check the sender or link in Verify.",
+          "Call 1930 immediately if money was debited or you shared a PIN/OTP."
+        ]
+        : []),
+      I18N[lang][a.actions.length ? "call" : "none"]
+      ].slice(0, 4)
     : [];
 
   const whyBullets = a
     ? [
-        ...a.tactics.map(k => PLAIN_TACTICS[k] || TACTICS[k]?.sign).filter(Boolean),
-        ...a.actions.map(k => PLAIN_ACTIONS[k]).filter(Boolean),
-        ...(a.link ? ["It has a web link. Never open bank links from a message."] : [])
-      ].slice(0, 3)
+      ...(a.redFlags || []),
+      ...a.tactics.map(k => PLAIN_TACTICS[k] || TACTICS[k]?.sign).filter(Boolean),
+      ...a.actions.map(k => PLAIN_ACTIONS[k]).filter(Boolean),
+        ...(a.link && !a.hasSuspiciousLink ? ["It has a web link. Never open bank links from a message."] : [])
+      ].slice(0, 4)
     : [];
 
   return (
@@ -204,7 +211,7 @@ export function Analyzer() {
               </ul>
               <div className="quote small">
                 {segments.map((seg, i) =>
-                  seg.hit ? <mark key={i}>{seg.text}</mark> : <React.Fragment key={i}>{seg.text}</React.Fragment>
+                  (seg.match || seg.hit) ? <mark key={i}>{seg.text}</mark> : <React.Fragment key={i}>{seg.text}</React.Fragment>
                 )}
               </div>
             </div>

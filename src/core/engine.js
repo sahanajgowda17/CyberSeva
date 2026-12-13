@@ -11,17 +11,17 @@ export const TACTICS = {
   impersonation: {
     label: "Impersonates an institution",
     sign: "The sender claims to be an official, bank, utility, or agency. A name or caller ID is not proof of identity.",
-    re: /calling from|i am from|this is .{0,35} from|claiming to be .{0,30}(bank|police|cbi|officer|staff|manager|executive)|customer care|security department|officer|inspector|executive|cyber ?crime|crime branch|\bcbi\b|\bed\b|\brbi\b|\btrai\b|income tax|fedex|dhl|india post|recovery cell|bank team|police|bescom|mseb|electricity|bijli|uidai/i
+    re: /calling from|i am from|this is .{0,35} from|claiming to be .{0,30}(bank|police|cbi|officer|staff|manager|executive)|customer care|security department|officer|inspector|executive|cyber ?crime|crime branch|cyber police|\bcbi\b|\bed\b|\brbi\b|\btrai\b|income tax|fedex|dhl|india post|recovery cell|bank team|police|bescom|mseb|electricity|bijli|uidai|\bsbi\b|\bhdfc\b|\bicici\b|\baxis\b|\bpaytm\b|\bphonepe\b|\bgpay\b|airtel|jio|bsnl|customs/i
   },
   urgency: {
     label: "Creates urgency",
     sign: "It pushes you to act within minutes or tonight, so you cannot stop and check.",
-    re: /block(ed)?|suspend|disconnect|power cut|within \d+\s*(min|hour)|immediately|right now|right away|no time|turant|abhi\b|jaldi|aaj raat|expire|agutte|aagide|band ho|bega\b|today only|last chance|deadline|urgent/i
+    re: /block(ed)?|suspend(ed)?|deactivat(e|ed)|disconnect(ed)?|power cut|within \d+\s*(min|hour|hr)|immediately|right now|right away|no time|turant|abhi\b|jaldi|aaj raat|tonight|today|expire[sd]?|agutte|aagide|band ho|bega\b|today only|last chance|last warning|final notice|deadline|urgent|click.{0,15}verify|update kyc/i
   },
   fear: {
     label: "Uses fear or threat",
     sign: "It threatens arrest, warrant, power cut, account freeze, or legal/reputational harm. Real agencies do not do this over calls or chat.",
-    re: /arrest|warrant|police|\bcbi\b|\bed\b|narcotics|customs|court|legal action|legal notice|summon|\bfir\b|jail|illegal|penalty|blackmail|extort|leak|viral|drugs|money laundering|seized|case file/i
+    re: /arrest|warrant|police|cyber police|\bcbi\b|\bed\b|narcotics|customs|court|legal action|legal notice|summon|\bfir\b|jail|illegal( parcel)?|penalty|blackmail|extort|leak|viral|drugs|money laundering|seized|case file|freeze|safe account|rbi verification account/i
   },
   lure: {
     label: "Offers a reward, job, or refund",
@@ -35,7 +35,7 @@ export const TACTICS = {
   }
 };
 
-const REQ = /\b(tell|share|shared|send|sent|give|gave|enter|entered|read|confirm|asked|asking|heli|helide|kotte|batao|bataiye|diya|de diya|kijiye|dijiye|bhejiye)\b/i;
+const REQ = /\b(tell|share|shared|send|sent|give|gave|enter|entered|read|confirm|asked|asking|forward|verify|submit|type|reply|provide|update|approve|accept|click|heli|helide|kotte|batao|bataiye|diya|de diya|kijiye|dijiye|bhejiye)\b/i;
 
 export const ACTIONS = {
   otp: {
@@ -46,11 +46,11 @@ export const ACTIONS = {
     safe: "Do not share the OTP. End the conversation and call your bank on the number printed on your card or in its official app."
   },
   upipin: {
-    label: "Enter a UPI PIN",
+    label: "Enter a UPI PIN, CVV, or approve a collect request",
     risk: "Unauthorised payment from your account",
     w: 45,
-    re: /upi\s*-?pin|\bm-?pin\b|enter(ed)? (your |my )?pin|\bpin\b/i,
-    safe: "Never enter your UPI PIN to receive money. The PIN is only for sending. Stop and check your transactions in your own payment app."
+    re: /upi\s*-?pin|\bm-?pin\b|atm\s*-?pin|\bcvv\b|password|passcode|enter(ed)? (your |my )?pin|\bpin\b|collect request|approve.{0,15}request|accept.{0,15}request/i,
+    safe: "Never enter your UPI PIN, CVV, or approve a collect request to receive money. The PIN is only for sending."
   },
   apk: {
     label: "Install an app or APK",
@@ -99,25 +99,59 @@ const GLOSS = {
 
 const KN = /agutte|aagide|nimma|\bmadi\b|\bheli\b|helide|kotte|duddu|hana|hoytu|[\u0C80-\u0CFF]/i;
 const HI = /aapka|aapki|ho jayega|kijiye|batao|bataiye|turant|paise|kat gaye|chale gaye|de diya|[\u0900-\u097F]/i;
-const LINK = /(https?:\/\/[^\s]+)|(\b[a-z0-9-]+(\.[a-z0-9-]+)*\.(in|com|co|xyz|top|online|site|app|click|cfd|sbs|buzz)\b(\/[^\s]*)?)/i;
-const SAFE_SHARE = /(do not|don'?t|never) share( it)?( with anyone)?/gi;
+const LINK = /(https?:\/\/[^\s]+)|(\b[a-z0-9-]+(\.[a-z0-9-]+)*\.(in|com|co|ly|me|info|cc|xyz|top|online|site|app|click|cfd|sbs|buzz)\b(\/[^\s]*)?)/i;
+const SUSPICIOUS_LINK_RE = /(bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|\.(xyz|top|click|online|site|cfd|sbs|buzz)\b|\.apk\b|https?:\/\/\d{1,3}(?:\.\d{1,3}){3}|^http:\/\/)/i;
+const SAFE_SHARE = /(do not|don'?t|never) share( it)?( with anyone)?(,\s*including[^.!\n]*)?/gi;
 
 export function analyze(raw) {
   const text = String(raw || "");
+  const hadSafeWarning = /(do not|don'?t|never) share( it)?( with anyone)?/i.test(text);
   const t = text.replace(SAFE_SHARE, " ");
+  const linkMatch = text.match(LINK);
+  const detectedLink = linkMatch ? linkMatch[0].replace(/[.,;!?)]+$/, "") : null;
+  const hasSuspiciousLink = Boolean(detectedLink && SUSPICIOUS_LINK_RE.test(detectedLink));
+
   const tactics = Object.keys(TACTICS).filter(k => TACTICS[k].re.test(t));
   const actions = Object.keys(ACTIONS).filter(k => ACTIONS[k].re.test(t) && (k !== "otp" || REQ.test(t) || /\bshared?\b/i.test(t)));
 
   let score = tactics.length * 12 + actions.reduce((s, k) => s + ACTIONS[k].w, 0);
   if (tactics.includes("impersonation") && (tactics.includes("urgency") || tactics.includes("fear"))) score += 15;
+  if (hasSuspiciousLink) score += 30;
+  else if (detectedLink && (tactics.length > 0 || actions.length > 0)) score += 12;
+
+  // Preserve low-risk classification for genuine transactional bank OTP alerts
+  const isGenuineOtpAlert =
+    hadSafeWarning &&
+    /\botp\b/i.test(text) &&
+    !hasSuspiciousLink &&
+    !detectedLink &&
+    actions.length === 0 &&
+    !tactics.includes("urgency") &&
+    !tactics.includes("fear") &&
+    !tactics.includes("secrecy");
+
+  if (isGenuineOtpAlert) {
+    score = Math.min(score, 8);
+  }
+
   score = Math.min(100, score);
   const level = score >= 55 ? "critical" : score >= 30 ? "high" : score >= 10 ? "medium" : "low";
+
+  const redFlags = [];
+  if (actions.includes("otp")) redFlags.push("Asks you to share, enter, or verify an OTP — banks never ask for OTPs.");
+  if (actions.includes("upipin")) redFlags.push("Asks for a UPI PIN, CVV, password, or collect-request approval — you never need these to receive money.");
+  if (actions.includes("apk") || actions.includes("screen")) redFlags.push("Asks to install an APK or remote-access app (AnyDesk/QuickSupport/TeamViewer).");
+  if (actions.includes("qr")) redFlags.push("Asks you to scan a QR code — scanning a QR code only sends money out.");
+  if (hasSuspiciousLink) redFlags.push(`Contains a suspicious or shortened web link (${detectedLink}).`);
+  if (tactics.includes("fear")) redFlags.push("Uses police, CBI, customs, arrest, or legal threats to force compliance.");
+  if (tactics.includes("urgency")) redFlags.push("Creates artificial urgency (account block, KYC expiry, or utility disconnection tonight).");
+  if (tactics.includes("impersonation") && !isGenuineOtpAlert) redFlags.push("Claims to be a bank, government, courier, or utility official.");
 
   let category = "No scam pattern found";
   let typologyId = "suspicious_contact_only";
   const has = r => r.test(t);
 
-  if (tactics.length || actions.length || has(/scam|fraud|deducted|debited|lost|kat gaye|chale gaye|hoytu/i)) {
+  if (tactics.length || actions.length || hasSuspiciousLink || has(/scam|fraud|deducted|debited|lost|kat gaye|chale gaye|hoytu/i)) {
     if (has(/digital arrest|arrest|warrant|\bcbi\b|\bed\b|narcotics|customs|safe account/i)) {
       category = "Digital arrest or authority threat";
       typologyId = "digital_arrest";
@@ -151,15 +185,16 @@ export function analyze(raw) {
     }
   }
 
-  const link = text.match(LINK);
   return {
     tactics,
     actions,
+    redFlags,
     score,
     level,
     category,
     typologyId,
-    link: link ? link[0].replace(/[.,;!?)]+$/, "") : null,
+    link: detectedLink,
+    hasSuspiciousLink,
     lang: KN.test(text) ? "Kannada-English" : HI.test(text) ? "Hindi-English" : "English"
   };
 }

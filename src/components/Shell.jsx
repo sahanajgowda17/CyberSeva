@@ -66,8 +66,15 @@ export function Shell({ children }) {
     resetToDemo,
     clearSessionData,
     analyzerSeedText,
+    savedCaseId,
+    saveCase,
+    resumeCase,
+    deleteSavedCase,
     companion
   } = useVictim();
+
+  const [resumeInput, setResumeInput] = useState("");
+  const [caseStatusMsg, setCaseStatusMsg] = useState("");
 
   const [openDropdown, setOpenDropdown] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -527,6 +534,93 @@ export function Shell({ children }) {
           )}
 
           {children}
+
+          <section className="sync-banner" aria-label="Save or resume case">
+            <div className="row" style={{ flexWrap: "wrap", gap: "0.5rem", alignItems: "center", width: "100%", justifyContent: "space-between" }}>
+              <div className="row" style={{ flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  onClick={async () => {
+                    const res = await saveCase();
+                    if (res.ok && res.persistedToServer) {
+                      setCaseStatusMsg(`Saved as ${res.caseId}`);
+                    } else if (res.ok && res.fallback) {
+                      setCaseStatusMsg("Saved locally (server offline)");
+                    } else {
+                      setCaseStatusMsg(res.error || "Save failed");
+                    }
+                    setTimeout(() => setCaseStatusMsg(""), 3500);
+                  }}
+                >
+                  {savedCaseId ? `Update ${savedCaseId}` : "Save case"}
+                </button>
+                {savedCaseId && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      onClick={() => {
+                        try {
+                          navigator.clipboard?.writeText(savedCaseId);
+                          setCaseStatusMsg(`Copied ${savedCaseId}`);
+                        } catch {
+                          setCaseStatusMsg(`Case ID: ${savedCaseId}`);
+                        }
+                        setTimeout(() => setCaseStatusMsg(""), 2500);
+                      }}
+                    >
+                      Copy ID ({savedCaseId})
+                    </button>
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      onClick={async () => {
+                        const res = await deleteSavedCase();
+                        setCaseStatusMsg(res.ok ? "Saved case deleted from server" : (res.error || "Delete failed"));
+                        setTimeout(() => setCaseStatusMsg(""), 3000);
+                      }}
+                    >
+                      Delete saved case
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <form
+                className="row"
+                style={{ gap: "0.4rem", alignItems: "center" }}
+                onSubmit={async e => {
+                  e.preventDefault();
+                  const res = await resumeCase(resumeInput);
+                  if (res.ok) {
+                    setResumeInput("");
+                    setCaseStatusMsg(`Resumed ${res.caseId}`);
+                  } else {
+                    setCaseStatusMsg(res.error || "Case not found");
+                  }
+                  setTimeout(() => setCaseStatusMsg(""), 3500);
+                }}
+              >
+                <input
+                  type="text"
+                  value={resumeInput}
+                  onChange={e => setResumeInput(e.target.value)}
+                  placeholder="Case ID (e.g. CS-XXXX)"
+                  aria-label="Resume case by ID"
+                  style={{ width: "10.5rem", padding: "0.3rem 0.5rem", fontSize: "0.85rem" }}
+                />
+                <button type="submit" className="btn ghost small">
+                  Resume
+                </button>
+              </form>
+            </div>
+            {caseStatusMsg && (
+              <span className="small muted" role="status" style={{ marginTop: "0.25rem", display: "block" }}>
+                {caseStatusMsg}
+              </span>
+            )}
+          </section>
 
           <footer className="session-footer" aria-label="Privacy and disclaimer">
             <div className="session-footer-row">
