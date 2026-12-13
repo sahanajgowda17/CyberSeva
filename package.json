@@ -1,0 +1,24 @@
+{
+  "name": "cyberseva",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CYBERSEVA — Indian Citizen Cyber Fraud Response & Recovery Portal",
+  "scripts": {
+    "dev": "vite",
+    "build": "node build.mjs",
+    "preview": "vite preview",
+    "start": "node server.js",
+    "test": "node tests/verify.js"
+  },
+  "dependencies": {
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "esbuild-wasm": "^0.28.2",
+    "vite": "^6.1.0"
+  }
+}

@@ -1,48 +1,13 @@
-/* Automated Verification Suite for CyberSeva + ScamSaathi AI */
-const assert = require("assert");
-const fs = require("fs");
-const path = require("path");
-const vm = require("vm");
-
-const ROOT = path.resolve(__dirname, "..");
-
-// Minimal browser-like sandbox for testing all modules in Node.js
-const sandbox = {
-  window: null,
-  document: { querySelector: () => null, querySelectorAll: () => [] },
-  sessionStorage: {
-    _m: {},
-    getItem(k) { return this._m[k] || null; },
-    setItem(k, v) { this._m[k] = String(v); },
-    removeItem(k) { delete this._m[k]; }
-  },
-  console,
-  URL,
-  setTimeout,
-  clearTimeout
-};
-sandbox.window = sandbox;
-vm.createContext(sandbox);
-
-function loadScript(rel){
-  const code = fs.readFileSync(path.join(ROOT, rel), "utf8");
-  vm.runInContext(code, sandbox, { filename: rel });
-}
-
-loadScript("data/gov-datasets.js");
-loadScript("data/legal-corpus.js");
-loadScript("js/state.js");
-loadScript("js/engine.js");
-loadScript("js/companion.js");
-
-const D = sandbox.CYBERSEVA_DATA;
-const L = sandbox.CYBERSEVA_LEGAL;
-const E = sandbox.CYBERSEVA_ENGINE;
-const S = sandbox.VictimState;
-const C = sandbox.CyberSevaCompanion;
+/* Automated Verification Suite for CyberSeva ES Modules */
+import assert from "node:assert/strict";
+import * as D from "../src/data/govDatasets.js";
+import * as L from "../src/data/legalCorpus.js";
+import * as S from "../src/core/incidentState.js";
+import * as E from "../src/core/engine.js";
+import * as C from "../src/core/companionEngine.js";
 
 let passed = 0;
-function test(name, fn){
+function test(name, fn) {
   fn();
   passed++;
   console.log("PASS:", name);
@@ -50,8 +15,8 @@ function test(name, fn){
 
 test("Verified Gov datasets and Legal corpus loaded", () => {
   assert(D.GOV_PORTALS.helpline1930.contact.includes("1930"));
-  assert(D.GOV_PORTALS.ncrp.url === "https://cybercrime.gov.in/");
-  assert(D.GOV_PORTALS.chakshu.url === "https://sancharsaathi.gov.in/");
+  assert.strictEqual(D.GOV_PORTALS.ncrp.url, "https://cybercrime.gov.in/");
+  assert.strictEqual(D.GOV_PORTALS.chakshu.url, "https://sancharsaathi.gov.in/");
   assert(Object.keys(D.OFFICIAL_DIRECTORY).length >= 12);
   assert(L.PROVISIONS.length >= 9);
   assert(L.LEGAL_SAFETY_DISCLAIMER.includes("potentially relevant"));
@@ -178,13 +143,11 @@ test("Trained Hinglish Utility Scam + 15k extraction + Multi-turn adaptive Q&A",
   assert(inc.suspectPhones.includes("9876543210"));
   assert.strictEqual(inc.primaryCategory, "apk_remote_access");
 
-  // Follow-up Turn 2: time elapsed
   const q1 = C.pickNextQuestion(inc);
   assert.strictEqual(q1.id, "ask_time");
   C.extractFactsFromTurn("Within last 1 hour", inc, q1.id);
   assert(inc.elapsedHours <= 1);
 
-  // Follow-up Turn 3: reporting status
   const q2 = C.pickNextQuestion(inc);
   assert.strictEqual(q2.id, "ask_reporting");
   C.extractFactsFromTurn("Did both", inc, q2.id);
