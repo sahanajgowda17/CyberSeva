@@ -27,7 +27,9 @@ export const HI_COPY: DeepString<typeof EN_COPY> = {
     clearExample: "उदाहरण हटाएं",
     tryExample: "एक उदाहरण आज़माएं",
     moreDetails: "अधिक विवरण",
-    how: "कैसे?"
+    how: "कैसे?",
+    langHonestyNote:
+      "हम अंग्रेज़ी, हिन्दी और कन्नड़ सबसे बेहतर समझते हैं। फिर भी आप अपने शब्दों में बता सकते हैं कि क्या हुआ।"
   },
   companion: {
     title: "बताएं क्या हुआ",

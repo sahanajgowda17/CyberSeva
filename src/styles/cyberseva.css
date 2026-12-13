@@ -2366,3 +2366,16 @@ html[data-simple="true"] *::after {
   background-color: #2f48a1;
   color: #ffffff;
 }
+
+/* i18n Stage 3: clean wrapping for longer Hindi / Kannada labels */
+.topbar-actions,
+.landing-cta-row,
+.seg {
+  flex-wrap: wrap;
+}
+
+.nav-link,
+.btn,
+.chip-btn {
+  overflow-wrap: anywhere;
+}

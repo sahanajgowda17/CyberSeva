@@ -25,7 +25,9 @@ export const EN_COPY = {
     clearExample: "Clear example",
     tryExample: "Try an example",
     moreDetails: "More details",
-    how: "How?"
+    how: "How?",
+    langHonestyNote:
+      "We understand English, Hindi and Kannada best. You can still describe what happened in your own words."
   },
   companion: {
     title: "Tell us what happened",

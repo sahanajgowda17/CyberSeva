@@ -5,6 +5,7 @@ import { assessVictimRisk, buildActionPlan, matchIndianLaws } from "../core/engi
 import { QUICK_SCENARIOS } from "../core/companionEngine.js";
 import { useVictim } from "../context/VictimContext.jsx";
 import { EN_COPY } from "@/copy/en";
+import { COMPANION_SCENARIO_LABELS } from "@/copy/index";
 import { PLAIN_CATEGORIES, plainActionTitle } from "@/copy/plain";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusVerdict } from "@/components/ui/StatusVerdict";
@@ -37,7 +38,7 @@ function renderFormattedText(text) {
 }
 
 export function Companion() {
-  const { companion, navigate } = useVictim();
+  const { companion, navigate, lang, setLang, copy } = useVictim();
   const {
     messages,
     incident,
@@ -99,7 +100,7 @@ export function Companion() {
       return;
     }
     const rec = new SpeechRec();
-    rec.lang = speechLang || "en-IN";
+    rec.lang = lang === "hi" ? "hi-IN" : lang === "kn" ? "kn-IN" : (speechLang || "en-IN");
     rec.interimResults = true;
     rec.continuous = false;
     recognitionRef.current = rec;
@@ -126,12 +127,12 @@ export function Companion() {
   };
 
   return (
-    <section className="mod" aria-labelledby="companion-title">
+    <section className="mod" aria-labelledby="companion-title" lang={lang}>
       <PageHeader
         routeId="companion"
         titleId="companion-title"
-        title={EN_COPY.companion.title}
-        intro={EN_COPY.companion.intro}
+        title={copy.companion.title}
+        intro={copy.companion.intro}
       />
 
       <div className={hasFacts ? "grid2" : "stack"}>
@@ -146,7 +147,7 @@ export function Companion() {
                     <p>{renderFormattedText(short)}</p>
                     {rest && (
                       <details className="secondary-panel">
-                        <summary className="small">{EN_COPY.companion.readMore}</summary>
+                        <summary className="small">{copy.companion.readMore}</summary>
                         <p className="small">{renderFormattedText(rest)}</p>
                       </details>
                     )}
@@ -178,30 +179,30 @@ export function Companion() {
                 aria-pressed={listening}
               >
                 {listening ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
-                <span>{listening ? EN_COPY.companion.stopSpeakBtn : EN_COPY.companion.speakBtn}</span>
+                <span>{listening ? copy.companion.stopSpeakBtn : copy.companion.speakBtn}</span>
               </button>
 
               <div className="seg" role="group" aria-label="Language">
                 <button
                   type="button"
-                  aria-pressed={speechLang === "en-IN"}
-                  onClick={() => setSpeechLang("en-IN")}
+                  aria-pressed={lang === "en"}
+                  onClick={() => { setLang("en"); setSpeechLang("en-IN"); }}
                 >
                   English
                 </button>
                 <button
                   type="button"
                   lang="hi"
-                  aria-pressed={speechLang === "hi-IN"}
-                  onClick={() => setSpeechLang("hi-IN")}
+                  aria-pressed={lang === "hi"}
+                  onClick={() => { setLang("hi"); setSpeechLang("hi-IN"); }}
                 >
                   हिन्दी
                 </button>
                 <button
                   type="button"
                   lang="kn"
-                  aria-pressed={speechLang === "kn-IN"}
-                  onClick={() => setSpeechLang("kn-IN")}
+                  aria-pressed={lang === "kn"}
+                  onClick={() => { setLang("kn"); setSpeechLang("kn-IN"); }}
                 >
                   ಕನ್ನಡ
                 </button>
@@ -210,7 +211,7 @@ export function Companion() {
 
             <div>
               <label className="label" htmlFor="compInput">
-                {EN_COPY.companion.inputLabel}
+                {copy.companion.inputLabel}
               </label>
               <textarea
                 id="compInput"
@@ -240,12 +241,14 @@ export function Companion() {
                 onClick={handleSend}
               >
                 <Send size={16} aria-hidden="true" />
-                <span>{EN_COPY.companion.sendBtn}</span>
+                <span>{copy.companion.sendBtn}</span>
               </button>
             </div>
 
+            <p className="small muted">{copy.common.langHonestyNote}</p>
+
             <div className="example-chips">
-              <span className="label">{EN_COPY.common.tryExample}</span>
+              <span className="label">{copy.common.tryExample}</span>
               <div className="row">
                 {QUICK_SCENARIOS.slice(0, 4).map((sc, idx) => (
                   <button
@@ -254,7 +257,7 @@ export function Companion() {
                     className="chip-btn"
                     onClick={() => sendMessage(sc.text)}
                   >
-                    {PLAIN_SCENARIO_LABELS[idx] || sc.label}
+                    {(COMPANION_SCENARIO_LABELS[lang] || PLAIN_SCENARIO_LABELS)[idx] || sc.label}
                   </button>
                 ))}
               </div>

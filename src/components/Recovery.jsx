@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { ArrowRight, Copy, Download, ExternalLink, PhoneCall } from "lucide-react";
 import { buildActionPlan, generateComplaintDraft } from "../core/engine.js";
 import { useVictim } from "../context/VictimContext.jsx";
-import { EN_COPY } from "@/copy/en";
+import { RECOVERY_EXTRA } from "@/copy/index";
 import { plainActionTitle } from "@/copy/plain";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FlowButton } from "@/components/ui/flow-button";
@@ -49,9 +49,9 @@ function downloadText(filename, content) {
 }
 
 export function Recovery() {
-  const { incident, updateIncident, recoveryDone, toggleRecoveryTask, navigate } = useVictim();
+  const { incident, updateIncident, recoveryDone, toggleRecoveryTask, navigate, lang, copy } = useVictim();
   const [selectedRems, setSelectedRems] = useState({});
-  const [copyStatus, setCopyStatus] = useState(EN_COPY.recovery.copyTextBtn);
+  const [copyStatus, setCopyStatus] = useState(copy.recovery.copyTextBtn);
 
   const tasks = buildActionPlan(incident);
   const doneCount = tasks.filter(x => recoveryDone[x.id]).length;
@@ -66,7 +66,7 @@ export function Recovery() {
     try {
       await navigator.clipboard.writeText(draft);
       setCopyStatus("Copied");
-      setTimeout(() => setCopyStatus(EN_COPY.recovery.copyTextBtn), 1600);
+      setTimeout(() => setCopyStatus(copy.recovery.copyTextBtn), 1600);
     } catch {
       setCopyStatus("Press Ctrl+C");
     }
@@ -82,12 +82,12 @@ export function Recovery() {
             checked={Boolean(recoveryDone[t.id])}
             onChange={() => toggleRecoveryTask(t.id)}
           />
-          <strong>{plainActionTitle(t.id, t.title)}</strong>
+          <strong>{plainActionTitle(t.id, t.title, lang)}</strong>
         </label>
         {short && <p className="small muted">{short}</p>}
         {rest && (
           <details className="secondary-panel">
-            <summary className="small">{EN_COPY.common.how}</summary>
+            <summary className="small">{copy.common.how}</summary>
             <p className="small muted">{rest}</p>
           </details>
         )}
@@ -105,23 +105,23 @@ export function Recovery() {
   };
 
   return (
-    <section className="mod" aria-labelledby="recovery-title">
+    <section className="mod" aria-labelledby="recovery-title" lang={lang}>
       <PageHeader
         routeId="recovery"
         titleId="recovery-title"
-        title={EN_COPY.recovery.title}
-        intro={EN_COPY.recovery.intro}
+        title={copy.recovery.title}
+        intro={copy.recovery.intro}
       />
 
       {/* Top urgent card */}
       <div className="card lv-critical stack">
         <div className="risk-top">
           <div>
-            <h2>{EN_COPY.recovery.topCallTitle}</h2>
-            <p className="small muted">{EN_COPY.recovery.topCallSub}</p>
+            <h2>{copy.recovery.topCallTitle}</h2>
+            <p className="small muted">{copy.recovery.topCallSub}</p>
           </div>
           <FlowButton
-            text={EN_COPY.common.call1930}
+            text={copy.common.call1930}
             href="tel:1930"
             variant="primary"
             size="md"
@@ -136,14 +136,14 @@ export function Recovery() {
             navigate("second");
           }}
         >
-          {EN_COPY.recovery.secondScamLink}
+          {copy.recovery.secondScamLink}
         </a>
       </div>
 
       {/* Progress & Do now */}
       <div className="card stack">
         <div className="risk-top">
-          <h2>{EN_COPY.recovery.doNowGroup}</h2>
+          <h2>{copy.recovery.doNowGroup}</h2>
           <span className="small tabular">{doneCount} of {tasks.length} steps done</span>
         </div>
         <Meter value={pct} level="low" label="Recovery progress" />
@@ -154,7 +154,7 @@ export function Recovery() {
         {todayTasks.length > 0 && (
           <details className="secondary-panel">
             <summary className="small">
-              {EN_COPY.recovery.todayGroup} ({todayTasks.length} steps)
+              {copy.recovery.todayGroup} ({todayTasks.length} steps)
             </summary>
             <ul className="plain stack-xs mt-2">{todayTasks.map(renderTask)}</ul>
           </details>
@@ -163,7 +163,7 @@ export function Recovery() {
         {laterTasks.length > 0 && (
           <details className="secondary-panel">
             <summary className="small">
-              {EN_COPY.recovery.laterGroup} ({laterTasks.length} steps)
+              {copy.recovery.laterGroup} ({laterTasks.length} steps)
             </summary>
             <ul className="plain stack-xs mt-2">{laterTasks.map(renderTask)}</ul>
           </details>
@@ -172,7 +172,7 @@ export function Recovery() {
 
       {/* Optional intake questions */}
       <details className="card secondary-panel">
-        <summary className="small"><strong>{EN_COPY.recovery.whatHappened}</strong></summary>
+        <summary className="small"><strong>{copy.recovery.whatHappened}</strong></summary>
         <div className="stack-xs mt-2">
           <div className="checks">
             {INTAKE.map(([k, label]) => {
@@ -197,7 +197,7 @@ export function Recovery() {
           </div>
           <div className="row">
             <div>
-              <label className="label" htmlFor="rAmt">{EN_COPY.recovery.amountLabel}</label>
+              <label className="label" htmlFor="rAmt">{copy.recovery.amountLabel}</label>
               <input
                 id="rAmt"
                 type="number"
@@ -207,7 +207,7 @@ export function Recovery() {
               />
             </div>
             <div>
-              <label className="label" htmlFor="rRef">{EN_COPY.recovery.refLabel}</label>
+              <label className="label" htmlFor="rRef">{copy.recovery.refLabel}</label>
               <input
                 id="rRef"
                 type="text"
@@ -221,7 +221,8 @@ export function Recovery() {
 
       {/* Complaint ready */}
       <div className="card stack">
-        <h2>{EN_COPY.recovery.complaintReady}</h2>
+        <h2>{copy.recovery.complaintReady}</h2>
+        <p className="small muted">{RECOVERY_EXTRA[lang].englishDraftNote}</p>
         <div className="row">
           <button type="button" className="btn" onClick={handleCopy}>
             <Copy size={16} aria-hidden="true" />
@@ -233,7 +234,7 @@ export function Recovery() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <span>{EN_COPY.recovery.openPortalBtn}</span>
+            <span>{copy.recovery.openPortalBtn}</span>
             <span className="sr-only"> (opens in a new tab)</span>
             <ExternalLink size={16} aria-hidden="true" />
           </a>
@@ -243,19 +244,19 @@ export function Recovery() {
             onClick={() => downloadText("cyberseva-complaint.txt", draft)}
           >
             <Download size={16} aria-hidden="true" />
-            <span>{EN_COPY.recovery.downloadBtn}</span>
+            <span>{copy.recovery.downloadBtn}</span>
           </button>
         </div>
 
         <details className="secondary-panel">
-          <summary className="small">{EN_COPY.recovery.previewSummary}</summary>
-          <pre className="wrap-pre mt-2">{draft}</pre>
+          <summary className="small">{copy.recovery.previewSummary}</summary>
+          <pre className="wrap-pre mt-2" lang="en">{draft}</pre>
         </details>
       </div>
 
       {/* Reminders */}
       <div className="card stack-xs">
-        <span className="label">{EN_COPY.recovery.remindersTitle}</span>
+        <span className="label">{copy.recovery.remindersTitle}</span>
         <div className="row">
           {REMINDERS.map(r => (
             <button
@@ -273,7 +274,7 @@ export function Recovery() {
 
       <div className="next-step-bar">
         <button type="button" className="btn ghost" onClick={() => navigate("timeline")}>
-          <span>{EN_COPY.recovery.nextLabel}</span>
+          <span>{copy.recovery.nextLabel}</span>
           <ArrowRight size={16} aria-hidden="true" />
         </button>
       </div>

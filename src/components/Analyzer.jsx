@@ -107,7 +107,7 @@ export function Analyzer() {
     : [];
 
   return (
-    <section className="mod" aria-labelledby="ana-title">
+    <section className="mod" aria-labelledby="ana-title" lang={lang}>
       <PageHeader
         routeId="analyze"
         titleId="ana-title"
@@ -153,6 +153,8 @@ export function Analyzer() {
             </button>
           )}
         </div>
+
+        <p className="small muted">{copy.common.langHonestyNote}</p>
 
         <div className="example-chips">
           <span className="label">{copy.common.tryExample}</span>

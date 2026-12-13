@@ -27,7 +27,9 @@ export const KN_COPY: DeepString<typeof EN_COPY> = {
     clearExample: "ಉದಾಹರಣೆ ಅಳಿಸಿ",
     tryExample: "ಒಂದು ಉದಾಹರಣೆ ಪ್ರಯತ್ನಿಸಿ",
     moreDetails: "ಹೆಚ್ಚಿನ ವಿವರಗಳು",
-    how: "ಹೇಗೆ?"
+    how: "ಹೇಗೆ?",
+    langHonestyNote:
+      "ನಾವು ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ ಮತ್ತು ಕನ್ನಡವನ್ನು ಉತ್ತಮವಾಗಿ ಅರ್ಥಮಾಡಿಕೊಳ್ಳುತ್ತೇವೆ. ಆದರೂ ಏನಾಯಿತು ಎಂಬುದನ್ನು ನಿಮ್ಮದೇ ಮಾತುಗಳಲ್ಲಿ ತಿಳಿಸಬಹುದು."
   },
   companion: {
     title: "ಏನಾಯಿತು ಎಂದು ತಿಳಿಸಿ",

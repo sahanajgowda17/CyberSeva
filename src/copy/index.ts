@@ -229,3 +229,24 @@ export const RECOVERY_EXTRA: Record<LangCode, { englishDraftNote: string }> = {
     englishDraftNote: "ಗಮನಿಸಿ: ಭಾರತೀಯ ಸೈಬರ್ ಕ್ರೈಮ್ ಪೋರ್ಟಲ್ (cybercrime.gov.in) ಮತ್ತು ಪೊಲೀಸ್ ಠಾಣೆಗಳು ಅಧಿಕೃತ ದೂರುಗಳನ್ನು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಸ್ವೀಕರಿಸುವುದರಿಂದ, ಕೆಳಗಿನ ದೂರು ಕರಡು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿದೆ."
   }
 };
+
+export const COMPANION_SCENARIO_LABELS: Record<LangCode, readonly string[]> = {
+  en: [
+    "Fake bank call",
+    "Fake police video call",
+    "Refund or QR code trick",
+    "Job or task scam"
+  ],
+  hi: [
+    "नकली बैंक कॉल",
+    "नकली पुलिस वीडियो कॉल",
+    "रिफंड या QR कोड चाल",
+    "नौकरी या टास्क स्कैम"
+  ],
+  kn: [
+    "ನಕಲಿ ಬ್ಯಾಂಕ್ ಕರೆ",
+    "ನಕಲಿ ಪೊಲೀಸ್ ವಿಡಿಯೋ ಕರೆ",
+    "ರಿಫಂಡ್ ಅಥವಾ QR ಕೋಡ್ ವಂಚನೆ",
+    "ಉದ್ಯೋಗ ಅಥವಾ ಟಾಸ್ಕ್ ವಂಚನೆ"
+  ]
+};
