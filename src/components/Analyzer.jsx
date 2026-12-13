@@ -60,10 +60,9 @@ const I18N = {
 };
 
 export function Analyzer() {
-  const { demoMode, setAnalyzerSeedText, companion, navigate } = useVictim();
+  const { demoMode, setAnalyzerSeedText, companion, navigate, lang, setLang, copy } = useVictim();
   const [text, setText] = useState(() => (demoMode ? SAMPLES[0].t : ""));
   const [analyzedText, setAnalyzedText] = useState(() => (demoMode ? SAMPLES[0].t : ""));
-  const [lang, setLang] = useState("en");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -112,14 +111,14 @@ export function Analyzer() {
       <PageHeader
         routeId="analyze"
         titleId="ana-title"
-        title={EN_COPY.analyze.title}
-        intro={EN_COPY.analyze.intro}
+        title={copy.analyze.title}
+        intro={copy.analyze.intro}
       />
 
       <div className="card stack">
         <div>
           <label className="label" htmlFor="anaText">
-            {EN_COPY.analyze.inputLabel}
+            {copy.analyze.inputLabel}
           </label>
           <textarea
             id="anaText"
@@ -138,7 +137,7 @@ export function Analyzer() {
 
         <div className="row">
           <button type="button" className="btn" onClick={() => handleCheck(text)}>
-            {EN_COPY.analyze.checkBtn}
+            {copy.analyze.checkBtn}
           </button>
           {analyzedText && (
             <button
@@ -156,7 +155,7 @@ export function Analyzer() {
         </div>
 
         <div className="example-chips">
-          <span className="label">{EN_COPY.common.tryExample}</span>
+          <span className="label">{copy.common.tryExample}</span>
           <div className="row">
             {SAMPLES.map(s => (
               <button
@@ -181,7 +180,7 @@ export function Analyzer() {
 
           <div className="stack-xs">
             <div className="risk-top">
-              <h2>{EN_COPY.analyze.whatToDo}</h2>
+              <h2>{copy.analyze.whatToDo}</h2>
               <div className="seg" role="group" aria-label="Language">
                 <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>
                   English
@@ -203,7 +202,7 @@ export function Analyzer() {
 
           {whyBullets.length > 0 && (
             <div className="stack-xs">
-              <h3>{EN_COPY.analyze.whyWeThinkSo}</h3>
+              <h3>{copy.analyze.whyWeThinkSo}</h3>
               <ul className="plain small">
                 {whyBullets.map((item, idx) => (
                   <li key={idx}>{item}</li>
@@ -220,7 +219,7 @@ export function Analyzer() {
           <div className="row">
             {verdict !== "clear" && (
               <FlowButton
-                text={EN_COPY.analyze.nextHelpBtn}
+                text={copy.analyze.nextHelpBtn}
                 variant="saffron"
                 size="md"
                 onClick={() => companion.ingestExternalText(analyzedText)}
@@ -234,13 +233,13 @@ export function Analyzer() {
                 navigate("verify");
               }}
             >
-              <span>{EN_COPY.analyze.checkSenderLink}</span>
+              <span>{copy.analyze.checkSenderLink}</span>
               <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
             </a>
           </div>
 
           <details className="secondary-panel">
-            <summary className="small">{EN_COPY.analyze.howWeDecided}</summary>
+            <summary className="small">{copy.analyze.howWeDecided}</summary>
             <div className="stack-xs small muted">
               <p>Score: {a.score} / 100 ({a.level})</p>
               <p>{a.formula}</p>

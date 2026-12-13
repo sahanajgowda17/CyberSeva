@@ -12,6 +12,7 @@ import {
   loadCaseDraft,
   saveCaseDraft
 } from "../services/caseSyncService.js";
+import { getCopy } from "../copy/index.ts";
 
 export const MODULES = [
   { id: "overview", label: "Home", group: "" },
@@ -65,6 +66,16 @@ function getInitialSimpleView() {
   }
 }
 
+function getInitialLang() {
+  try {
+    const saved = localStorage.getItem("cyberseva-lang");
+    if (saved === "en" || saved === "hi" || saved === "kn") return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return "en";
+}
+
 const VictimContext = createContext(null);
 
 export function VictimProvider({ children }) {
@@ -75,6 +86,7 @@ export function VictimProvider({ children }) {
   const [theme, setThemeState] = useState(() => getInitialTheme());
   const [fontScale, setFontScale] = useState("md");
   const [simpleView, setSimpleViewState] = useState(() => getInitialSimpleView());
+  const [lang, setLangState] = useState(() => getInitialLang());
   const [recoveryDone, setRecoveryDone] = useState({});
   const [analyzerSeedText, setAnalyzerSeedText] = useState(null);
   const [savedCaseId, setSavedCaseId] = useState("");
@@ -90,7 +102,10 @@ export function VictimProvider({ children }) {
   const [compPendingQ, setCompPendingQ] = useState("initial");
   const [compProcessing, setCompProcessing] = useState(false);
   const [compEngineLabel, setCompEngineLabel] = useState("Deterministic Hybrid NLU + Rule Engine");
-  const [speechLang, setSpeechLang] = useState("en-IN");
+  const [speechLang, setSpeechLang] = useState(() => {
+    const initial = getInitialLang();
+    return initial === "hi" ? "hi-IN" : initial === "kn" ? "kn-IN" : "en-IN";
+  });
   const [useGemini, setUseGemini] = useState(false);
   const [geminiKey, setGeminiKey] = useState("");
   const [customDraftEdited, setCustomDraftEdited] = useState(false);
@@ -107,6 +122,25 @@ export function VictimProvider({ children }) {
   useEffect(() => {
     document.documentElement.setAttribute("data-simple", simpleView ? "true" : "false");
   }, [simpleView]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    const titles = {
+      en: "CyberSeva — Cyber Fraud Help & Recovery",
+      hi: "CyberSeva — साइबर धोखाधड़ी सहायता और रिकवरी",
+      kn: "CyberSeva — ಸೈಬರ್ ವಂಚನೆ ಸಹಾಯ ಮತ್ತು ಮರುಪಡೆಯುವಿಕೆ"
+    };
+    document.title = titles[lang] || titles.en;
+  }, [lang]);
+
+  const setLang = useCallback(nextLang => {
+    const valid = nextLang === "hi" || nextLang === "kn" ? nextLang : "en";
+    setLangState(valid);
+    setSpeechLang(valid === "hi" ? "hi-IN" : valid === "kn" ? "kn-IN" : "en-IN");
+    try { localStorage.setItem("cyberseva-lang", valid); } catch { /* noop */ }
+  }, []);
+
+  const copy = useMemo(() => getCopy(lang), [lang]);
 
   const setSimpleView = useCallback(next => {
     const val = Boolean(next);
@@ -334,6 +368,9 @@ export function VictimProvider({ children }) {
     setFontScale,
     simpleView,
     setSimpleView,
+    lang,
+    setLang,
+    copy,
     recoveryDone,
     toggleRecoveryTask,
     analyzerSeedText,
@@ -381,6 +418,9 @@ export function VictimProvider({ children }) {
     fontScale,
     simpleView,
     setSimpleView,
+    lang,
+    setLang,
+    copy,
     recoveryDone,
     toggleRecoveryTask,
     analyzerSeedText,

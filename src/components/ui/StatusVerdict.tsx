@@ -1,6 +1,8 @@
 import React from "react";
 import { AlertTriangle, CheckCircle2, ShieldAlert } from "lucide-react";
 import { riskToVerdict, type PlainVerdictKey } from "@/copy/plain";
+import { VERDICT_COPY } from "@/copy/index";
+import { useVictim } from "@/context/VictimContext.jsx";
 
 export interface StatusVerdictProps {
   level?: string;
@@ -36,9 +38,12 @@ const CONFIG: Record<
 };
 
 export function StatusVerdict({ level, verdict, subtitle }: StatusVerdictProps) {
+  const { lang } = useVictim();
   const key = verdict || riskToVerdict(level);
-  const { lvClass, label, defaultSub, Icon } = CONFIG[key];
-  const sub = subtitle || defaultSub;
+  const { lvClass, Icon } = CONFIG[key];
+  const localized = VERDICT_COPY[lang as "en" | "hi" | "kn"]?.[key] || VERDICT_COPY.en[key];
+  const label = localized.label;
+  const sub = subtitle || localized.defaultSub;
 
   return (
     <div className={`status-verdict ${lvClass}`} role="status" aria-live="polite">

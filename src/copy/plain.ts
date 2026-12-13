@@ -47,8 +47,8 @@ export const PLAIN_SHARED_ITEMS: Record<string, string> = {
   coerced: "under threat"
 };
 
-export function plainActionTitle(id: string, fallback: string): string {
-  const map: Record<string, string> = {
+export function plainActionTitle(id: string, fallback: string, lang: "en" | "hi" | "kn" = "en"): string {
+  const mapEn: Record<string, string> = {
     call_1930: "Call 1930 right now",
     freeze_bank: "Tell your bank to freeze your account",
     file_ncrp: "Report on cybercrime.gov.in",
@@ -59,5 +59,28 @@ export function plainActionTitle(id: string, fallback: string): string {
     block_sim: "Report the scammer's number on Sanchar Saathi",
     banking_ombudsman: "Contact the RBI Ombudsman if the bank delays"
   };
-  return map[id] || fallback;
+  const mapHi: Record<string, string> = {
+    call_1930: "अभी 1930 पर कॉल करें",
+    freeze_bank: "अपने बैंक से खाता फ्रीज़ करने को कहें",
+    file_ncrp: "cybercrime.gov.in पर रिपोर्ट करें",
+    remove_apk: "इंटरनेट बंद करें और अनजान ऐप हटाएं",
+    secure_creds: "अपने बैंक पासवर्ड और UPI PIN बदलें",
+    preserve_evidence: "स्क्रीनशॉट और भुगतान की रसीदें सहेजें",
+    check_second_scam: "फीस लेकर रिफंड दिलाने वालों को अनदेखा करें",
+    block_sim: "Sanchar Saathi पर स्कैमर का नंबर रिपोर्ट करें",
+    banking_ombudsman: "बैंक देरी करे तो RBI लोकपाल से संपर्क करें"
+  };
+  const mapKn: Record<string, string> = {
+    call_1930: "ಈಗಲೇ 1930 ಗೆ ಕರೆ ಮಾಡಿ",
+    freeze_bank: "ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಫ್ರೀಜ್ ಮಾಡಲು ಬ್ಯಾಂಕ್‌ಗೆ ತಿಳಿಸಿ",
+    file_ncrp: "cybercrime.gov.in ನಲ್ಲಿ ವರದಿ ಮಾಡಿ",
+    remove_apk: "ಇಂಟರ್ನೆಟ್ ಆಫ್ ಮಾಡಿ ಮತ್ತು ಅಪರಿಚಿತ ಆ್ಯಪ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಿ",
+    secure_creds: "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಪಾಸ್‌ವರ್ಡ್ ಮತ್ತು UPI PIN ಬದಲಾಯಿಸಿ",
+    preserve_evidence: "ಸ್ಕ್ರೀನ್‌ಶಾಟ್‌ಗಳು ಮತ್ತು ಪಾವತಿ ರಸೀದಿಗಳನ್ನು ಉಳಿಸಿ",
+    check_second_scam: "ಶುಲ್ಕ ಪಡೆದು ಮರುಪಾವತಿ ನೀಡುವುದಾಗಿ ಹೇಳುವವರನ್ನು ನಿರ್ಲಕ್ಷಿಸಿ",
+    block_sim: "Sanchar Saathi ನಲ್ಲಿ ವಂಚಕರ ಸಂಖ್ಯೆಯನ್ನು ವರದಿ ಮಾಡಿ",
+    banking_ombudsman: "ಬ್ಯಾಂಕ್ ವಿಳಂಬ ಮಾಡಿದರೆ RBI ಓಂಬುಡ್ಸ್‌ಮನ್ ಅನ್ನು ಸಂಪರ್ಕಿಸಿ"
+  };
+  const maps = { en: mapEn, hi: mapHi, kn: mapKn };
+  return maps[lang]?.[id] || mapEn[id] || fallback;
 }

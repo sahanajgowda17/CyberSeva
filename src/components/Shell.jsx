@@ -24,6 +24,7 @@ import {
   MODULES,
   useVictim
 } from "../context/VictimContext.jsx";
+import { formatCopy, NAV_LABELS, SHELL_COPY } from "../copy/index.ts";
 
 const NAV_ICONS = {
   overview: Home,
@@ -59,6 +60,9 @@ export function Shell({ children }) {
     setFontScale,
     simpleView,
     setSimpleView,
+    lang,
+    setLang,
+    copy,
     demoMode,
     setDemoMode,
     companionSynced,
@@ -270,7 +274,7 @@ export function Shell({ children }) {
                             onClick={e => handleNavClick(e, item.id)}
                           >
                             <Icon size={17} strokeWidth={1.6} className="nav-dd-icon" aria-hidden="true" />
-                            <span>{item.label}</span>
+                            <span>{NAV_LABELS[lang]?.[item.id] || item.label}</span>
                           </a>
                         );
                       })}
@@ -283,6 +287,31 @@ export function Shell({ children }) {
 
           {/* Right-side utility & emergency controls */}
           <div className="header-actions">
+            <div className="seg" role="group" aria-label="Language">
+              <button
+                type="button"
+                aria-pressed={lang === "en"}
+                onClick={() => setLang("en")}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                lang="hi"
+                aria-pressed={lang === "hi"}
+                onClick={() => setLang("hi")}
+              >
+                हिं
+              </button>
+              <button
+                type="button"
+                lang="kn"
+                aria-pressed={lang === "kn"}
+                onClick={() => setLang("kn")}
+              >
+                ಕ
+              </button>
+            </div>
             <div className="settings-wrap">
               <button
                 ref={settingsBtnRef}
@@ -290,7 +319,7 @@ export function Shell({ children }) {
                 className="btn ghost small settings-btn"
                 aria-expanded={settingsOpen}
                 aria-haspopup="true"
-                aria-label="Text & colours"
+                aria-label={SHELL_COPY[lang].textAndColours}
                 onClick={() => {
                   setOpenDropdown(null);
                   setMobileMenuOpen(false);
@@ -298,7 +327,7 @@ export function Shell({ children }) {
                 }}
               >
                 <SlidersHorizontal size={16} strokeWidth={1.6} aria-hidden="true" />
-                <span className="settings-btn-label">Text &amp; colours</span>
+                <span className="settings-btn-label">{SHELL_COPY[lang].textAndColours}</span>
               </button>
 
               {settingsOpen && (
@@ -376,7 +405,7 @@ export function Shell({ children }) {
 
             <a className="btn call-btn small" href="tel:1930">
               <PhoneCall size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>Call 1930</span>
+              <span>{copy.common.call1930}</span>
             </a>
 
             <button
@@ -428,7 +457,7 @@ export function Shell({ children }) {
                       onClick={e => handleNavClick(e, item.id)}
                     >
                       <Icon size={18} strokeWidth={1.6} aria-hidden="true" />
-                      <span>{item.label}</span>
+                      <span>{NAV_LABELS[lang]?.[item.id] || item.label}</span>
                     </a>
                   );
                 })}
@@ -544,16 +573,16 @@ export function Shell({ children }) {
                   onClick={async () => {
                     const res = await saveCase();
                     if (res.ok && res.persistedToServer) {
-                      setCaseStatusMsg(`Saved as ${res.caseId}`);
+                      setCaseStatusMsg(formatCopy(SHELL_COPY[lang].savedAs, { id: res.caseId }));
                     } else if (res.ok && res.fallback) {
-                      setCaseStatusMsg("Saved locally (server offline)");
+                      setCaseStatusMsg(SHELL_COPY[lang].savedOffline);
                     } else {
                       setCaseStatusMsg(res.error || "Save failed");
                     }
                     setTimeout(() => setCaseStatusMsg(""), 3500);
                   }}
                 >
-                  {savedCaseId ? `Update ${savedCaseId}` : "Save case"}
+                  {savedCaseId ? formatCopy(SHELL_COPY[lang].updateCase, { id: savedCaseId }) : SHELL_COPY[lang].saveCase}
                 </button>
                 {savedCaseId && (
                   <>
@@ -570,18 +599,18 @@ export function Shell({ children }) {
                         setTimeout(() => setCaseStatusMsg(""), 2500);
                       }}
                     >
-                      Copy ID ({savedCaseId})
+                      {formatCopy(SHELL_COPY[lang].copyId, { id: savedCaseId })}
                     </button>
                     <button
                       type="button"
                       className="btn ghost small"
                       onClick={async () => {
                         const res = await deleteSavedCase();
-                        setCaseStatusMsg(res.ok ? "Saved case deleted from server" : (res.error || "Delete failed"));
+                        setCaseStatusMsg(res.ok ? SHELL_COPY[lang].deletedMsg : (res.error || "Delete failed"));
                         setTimeout(() => setCaseStatusMsg(""), 3000);
                       }}
                     >
-                      Delete saved case
+                      {SHELL_COPY[lang].deleteSaved}
                     </button>
                   </>
                 )}
@@ -595,9 +624,9 @@ export function Shell({ children }) {
                   const res = await resumeCase(resumeInput);
                   if (res.ok) {
                     setResumeInput("");
-                    setCaseStatusMsg(`Resumed ${res.caseId}`);
+                    setCaseStatusMsg(formatCopy(SHELL_COPY[lang].resumedMsg, { id: res.caseId }));
                   } else {
-                    setCaseStatusMsg(res.error || "Case not found");
+                    setCaseStatusMsg(res.error || SHELL_COPY[lang].caseNotFound);
                   }
                   setTimeout(() => setCaseStatusMsg(""), 3500);
                 }}
@@ -606,12 +635,12 @@ export function Shell({ children }) {
                   type="text"
                   value={resumeInput}
                   onChange={e => setResumeInput(e.target.value)}
-                  placeholder="Case ID (e.g. CS-XXXX)"
+                  placeholder={SHELL_COPY[lang].resumePlaceholder}
                   aria-label="Resume case by ID"
                   style={{ width: "10.5rem", padding: "0.3rem 0.5rem", fontSize: "0.85rem" }}
                 />
                 <button type="submit" className="btn ghost small">
-                  Resume
+                  {SHELL_COPY[lang].resumeBtn}
                 </button>
               </form>
             </div>
@@ -625,7 +654,7 @@ export function Shell({ children }) {
           <footer className="session-footer" aria-label="Privacy and disclaimer">
             <div className="session-footer-row">
               <p className="small">
-                <strong>Private.</strong> Nothing leaves your device.
+                {copy.common.privacyLine}
               </p>
               <div className="row">
                 {sessionNotice && (
@@ -637,24 +666,24 @@ export function Shell({ children }) {
                   onClick={() => clearDialogRef.current?.showModal()}
                 >
                   <Trash2 size={16} strokeWidth={1.5} aria-hidden="true" />
-                  <span>Clear my data</span>
+                  <span>{copy.common.clearDataBtn}</span>
                 </button>
               </div>
             </div>
             <p className="small muted">
-              CyberSeva gives guidance only. It is not the police or a lawyer, and cannot promise to get your money back.
+              {copy.common.disclaimer}
             </p>
 
             <div className="footer-details-row">
               <details className="footer-details">
-                <summary className="small">Privacy details</summary>
+                <summary className="small">{copy.common.privacyDetailsSummary}</summary>
                 <p className="small muted">
-                  No sign-in is needed. What you type stays in your browser (<code>sessionStorage</code>) until you clear it or close the tab.
+                  {copy.common.privacyDetailsBody}
                 </p>
               </details>
 
               <details className="footer-details">
-                <summary className="small">Advanced (for developers)</summary>
+                <summary className="small">{copy.common.advancedSummary}</summary>
                 <div className="stack-xs">
                   <label className="check-row-top small">
                     <input

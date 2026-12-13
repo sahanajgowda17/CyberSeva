@@ -193,7 +193,7 @@ export function verifyEntity(rawInput, selectedOrg, orgKey = "sbi") {
 }
 
 export function Verify() {
-  const { incident, companionSynced, navigate } = useVictim();
+  const { incident, companionSynced, navigate, copy } = useVictim();
   const orgKeys = Object.keys(OFFICIAL_DIRECTORY);
 
   const [orgKey, setOrgKey] = useState("sbi");
@@ -232,14 +232,14 @@ export function Verify() {
       <PageHeader
         routeId="verify"
         titleId="verify-title"
-        title={EN_COPY.verify.title}
-        intro={EN_COPY.verify.intro}
+        title={copy.verify.title}
+        intro={copy.verify.intro}
       />
 
       <div className="card stack">
         <div>
           <label className="label" htmlFor="vInput">
-            {EN_COPY.verify.inputLabel}
+            {copy.verify.inputLabel}
           </label>
           <input
             id="vInput"
@@ -250,9 +250,9 @@ export function Verify() {
         </div>
 
         <details className="secondary-panel">
-          <summary className="small">{EN_COPY.verify.orgLabel} (optional)</summary>
+          <summary className="small">{copy.verify.orgLabel} (optional)</summary>
           <div className="mt-2">
-            <select id="vOrg" aria-label={EN_COPY.verify.orgLabel} value={orgKey} onChange={e => setOrgKey(e.target.value)}>
+            <select id="vOrg" aria-label={copy.verify.orgLabel} value={orgKey} onChange={e => setOrgKey(e.target.value)}>
               {orgKeys.map(k => (
                 <option key={k} value={k}>
                   {OFFICIAL_DIRECTORY[k].name}
@@ -270,7 +270,7 @@ export function Verify() {
 
         <div>
           <button type="button" className="btn" onClick={handleCheck}>
-            {EN_COPY.verify.checkBtn}
+            {copy.verify.checkBtn}
           </button>
         </div>
       </div>
@@ -280,7 +280,7 @@ export function Verify() {
           <StatusVerdict verdict={verdictProps.verdict} subtitle={verdictProps.subtitle} />
 
           <details className="secondary-panel">
-            <summary className="small">{EN_COPY.verify.officialTitle}</summary>
+            <summary className="small">{copy.verify.officialTitle}</summary>
             <div className="stack-xs small">
               {(org.officialHelpline || org.helpline) && (
                 <p>
@@ -308,7 +308,7 @@ export function Verify() {
 
       <div className="next-step-bar">
         <button type="button" className="btn ghost" onClick={() => navigate("analyze")}>
-          <span>{EN_COPY.verify.nextLabel}</span>
+          <span>{copy.verify.nextLabel}</span>
           <ArrowRight size={16} aria-hidden="true" />
         </button>
       </div>

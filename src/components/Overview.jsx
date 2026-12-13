@@ -13,6 +13,7 @@ import {
 import { NATIONAL_CONTEXT, SCAM_TYPOLOGIES } from "../data/govDatasets.js";
 import { assessVictimRisk, buildActionPlan } from "../core/engine.js";
 import { useVictim } from "../context/VictimContext.jsx";
+import { OVERVIEW_COPY } from "../copy/index.ts";
 import { FlowButton } from "@/components/ui/flow-button";
 import { LEVEL_LABELS, Pill } from "./ui/Primitives.jsx";
 
@@ -57,8 +58,10 @@ export function Overview() {
     navigate,
     startDemoWalkthrough,
     simpleView,
-    setSimpleView
+    setSimpleView,
+    lang
   } = useVictim();
+  const ov = OVERVIEW_COPY[lang] || OVERVIEW_COPY.en;
 
   const isDemo = !companionSynced && incident.source === "demo";
   const showUserCase = !isDemo && (companionSynced || Boolean(incident.rawNarrative) || incident.amountLost > 0);
@@ -75,16 +78,16 @@ export function Overview() {
         <div className="landing-hero-grid" aria-hidden="true" />
         <div className="landing-hero-inner">
           <h1 id="overview-title" className="landing-hero-title">
-            Think you&apos;ve been scammed?
+            {ov.title}
           </h1>
           <p className="landing-hero-sub">
-            If money has left your account, act in the first hour. Call the helpline or file a complaint now. It&apos;s free.
+            {ov.intro}
           </p>
 
           <div className="landing-cta-row">
             <div className="landing-cta-primary-wrap">
               <FlowButton
-                text="Call 1930"
+                text={ov.call1930}
                 href="tel:1930"
                 variant="primary"
                 size="lg"
