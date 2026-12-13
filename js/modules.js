@@ -37,7 +37,7 @@
 
   /* ============ Shell & Navigation ============ */
   const MODS = [
-    { id: "overview", label: "Overview", group: "" },
+    { id: "overview", label: "Home", group: "" },
     { id: "companion", label: "Incident Helpdesk", group: "Guided Helpdesk" },
     { id: "analyze", label: "Scam and intent analyzer", group: "Before and during" },
     { id: "journey", label: "Scam journey predictor", group: "Before and during" },
@@ -56,6 +56,7 @@
   function buildShell(){
     let h = "", g = null;
     MODS.forEach(m => {
+      if (m.id === "overview") return;
       if (m.group && m.group !== g) {
         h += '<div class="grp">' + m.group + "</div>";
         g = m.group;
@@ -100,8 +101,8 @@
     $$("#nav a, #topNav a").forEach(a => a.setAttribute("aria-current", a.dataset.id === id ? "page" : "false"));
     renderDemoBar(id);
     renderSyncBanner();
-    const a = $('#nav a[aria-current="page"]');
-    if (a && a.scrollIntoView && innerWidth <= 900) a.scrollIntoView({ inline: "center", block: "nearest" });
+    const a = $('#topNav a[aria-current="page"]');
+    if (a && a.scrollIntoView && innerWidth <= 960) a.scrollIntoView({ inline: "center", block: "nearest" });
     try { window.scrollTo(0, 0); } catch (e) {}
   }
 
