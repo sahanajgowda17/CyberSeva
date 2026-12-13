@@ -13,6 +13,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
   Users,
   X
 } from "lucide-react";
@@ -60,11 +61,13 @@ export function Shell({ children }) {
     companionSynced,
     incident,
     resetToDemo,
+    clearSessionData,
     analyzerSeedText,
     companion
   } = useVictim();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sessionNotice, setSessionNotice] = useState("");
   const menuBtnRef = useRef(null);
 
   useEffect(() => {
@@ -358,6 +361,45 @@ export function Shell({ children }) {
           )}
 
           {children}
+
+          <footer className="session-footer" aria-label="Session privacy and disclaimer">
+            <div className="session-footer-row">
+              <div className="small muted">
+                <strong>Browser-only session:</strong> No sign-in required. Incident details stay locally in your browser (<code>sessionStorage</code>) until you export them or clear your session.
+              </div>
+              <div className="row">
+                {sessionNotice && (
+                  <span className="small muted" role="status">{sessionNotice}</span>
+                )}
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  onClick={() => {
+                    clearSessionData();
+                    setSessionNotice("Session data cleared");
+                    setTimeout(() => setSessionNotice(""), 2400);
+                  }}
+                >
+                  <Trash2 size={16} strokeWidth={1.5} />
+                  <span>Clear session data</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  onClick={() => {
+                    resetToDemo();
+                    setSessionNotice("Sample demo loaded");
+                    setTimeout(() => setSessionNotice(""), 2400);
+                  }}
+                >
+                  <span>Load sample demo</span>
+                </button>
+              </div>
+            </div>
+            <p className="small muted">
+              CyberSeva provides rule-based guidance and public Indian government reference sources. It does not replace police, courts, or lawyers, and cannot reverse transactions or guarantee fund recovery.
+            </p>
+          </footer>
         </main>
       </div>
     </>

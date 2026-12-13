@@ -6,6 +6,7 @@ import {
   extractFactsFromTurn,
   pickNextQuestion
 } from "../core/companionEngine.js";
+import { getStorageStatus } from "../services/caseSyncService.js";
 
 export const MODULES = [
   { id: "overview", label: "Overview", group: "" },
@@ -150,6 +151,25 @@ export function VictimProvider({ children }) {
     try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* noop */ }
   }, []);
 
+  const clearSessionData = useCallback(() => {
+    const empty = createEmptyIncident();
+    empty.source = "companion";
+    setIncidentState(empty);
+    setCompanionSynced(false);
+    setRecoveryDone({});
+    setAnalyzerSeedText(null);
+    setCompIncident(empty);
+    setCompMessages([INITIAL_BOT_MESSAGE]);
+    setCompPendingQ("initial");
+    setCustomDraftEdited(false);
+    setCustomDraftText("");
+    try {
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* noop */
+    }
+  }, []);
+
   const toggleRecoveryTask = useCallback(id => {
     setRecoveryDone(prev => ({ ...prev, [id]: !prev[id] }));
   }, []);
@@ -267,6 +287,8 @@ export function VictimProvider({ children }) {
     setIncident,
     updateIncident,
     resetToDemo,
+    clearSessionData,
+    storageStatus: getStorageStatus(),
     companion: {
       messages: compMessages,
       incident: compIncident,
@@ -305,6 +327,7 @@ export function VictimProvider({ children }) {
     setIncident,
     updateIncident,
     resetToDemo,
+    clearSessionData,
     compMessages,
     compIncident,
     compActiveTab,
