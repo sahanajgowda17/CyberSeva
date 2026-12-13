@@ -210,18 +210,17 @@ export function Shell({ children }) {
 
       <div className="app-shell">
         {menuOpen && (
-          <div
-            className="nav-backdrop"
-            onClick={() => setMenuOpen(false)}
-            aria-hidden="true"
-          />
-        )}
-        <aside
-          id="cyberseva-nav"
-          className={`rail${menuOpen ? " open" : ""}`}
-          hidden={!menuOpen}
-          aria-label="Portal navigation"
-        >
+          <>
+            <div
+              className="nav-backdrop"
+              onClick={() => setMenuOpen(false)}
+              aria-hidden="true"
+            />
+            <aside
+              id="cyberseva-nav"
+              className="rail open"
+              aria-label="Portal navigation"
+            >
           <div className="rail-header">
             <span className="rail-title">Navigation</span>
             <button
@@ -275,7 +274,9 @@ export function Shell({ children }) {
               If money left your account, call 1930 immediately and notify your bank on the official card number.
             </p>
           </div>
-        </aside>
+            </aside>
+          </>
+        )}
 
         <main className="main-content">
           {showDemoBar && (
