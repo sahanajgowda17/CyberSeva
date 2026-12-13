@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -64,12 +64,25 @@ export function Shell({ children }) {
     companion
   } = useVictim();
 
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuBtnRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = e => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        menuBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
 
   const handleNavClick = (e, id) => {
     e.preventDefault();
     navigate(id);
-    setMobileNavOpen(false);
+    setMenuOpen(false);
   };
 
   // Group sidebar modules
@@ -152,13 +165,14 @@ export function Shell({ children }) {
         <div className="gov-masthead-inner">
           <div className="masthead-left">
             <button
+              ref={menuBtnRef}
               type="button"
-              className="btn ghost small mobile-menu-btn"
-              aria-expanded={mobileNavOpen}
-              aria-controls="primary-sidebar"
-              onClick={() => setMobileNavOpen(v => !v)}
+              className="btn ghost small menu-btn"
+              aria-expanded={menuOpen}
+              aria-controls="cyberseva-nav"
+              onClick={() => setMenuOpen(v => !v)}
             >
-              {mobileNavOpen ? <X size={16} strokeWidth={1.5} /> : <Menu size={16} strokeWidth={1.5} />}
+              {menuOpen ? <X size={16} strokeWidth={1.5} /> : <Menu size={16} strokeWidth={1.5} />}
               <span>Menu</span>
             </button>
             <a
@@ -195,11 +209,33 @@ export function Shell({ children }) {
       </div>
 
       <div className="app-shell">
+        {menuOpen && (
+          <div
+            className="nav-backdrop"
+            onClick={() => setMenuOpen(false)}
+            aria-hidden="true"
+          />
+        )}
         <aside
-          id="primary-sidebar"
-          className={`rail${mobileNavOpen ? " open" : ""}`}
+          id="cyberseva-nav"
+          className={`rail${menuOpen ? " open" : ""}`}
+          hidden={!menuOpen}
           aria-label="Portal navigation"
         >
+          <div className="rail-header">
+            <span className="rail-title">Navigation</span>
+            <button
+              type="button"
+              className="btn ghost small"
+              aria-label="Close navigation menu"
+              onClick={() => {
+                setMenuOpen(false);
+                menuBtnRef.current?.focus();
+              }}
+            >
+              <X size={16} strokeWidth={1.5} />
+            </button>
+          </div>
           <nav className="nav-box" aria-label="Modules">
             {grouped.map((entry, idx) => {
               if (entry.type === "group") {
