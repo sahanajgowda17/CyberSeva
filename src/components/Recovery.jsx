@@ -1,80 +1,179 @@
 import React, { useState } from "react";
-import { Copy, ExternalLink } from "lucide-react";
-import { GOV_PORTALS } from "../data/govDatasets.js";
+import { ArrowRight, Copy, Download, ExternalLink, PhoneCall } from "lucide-react";
 import { buildActionPlan, generateComplaintDraft } from "../core/engine.js";
 import { useVictim } from "../context/VictimContext.jsx";
-import { Callout, Meter } from "./ui/Primitives.jsx";
+import { EN_COPY } from "@/copy/en";
+import { plainActionTitle } from "@/copy/plain";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { FlowButton } from "@/components/ui/flow-button";
+import { Meter } from "./ui/Primitives.jsx";
 
 const INTAKE = [
-  ["moneyTransferred", "I transferred money"],
-  ["otp", "I shared an OTP"],
-  ["upiPin", "I entered my UPI PIN"],
-  ["apk", "I installed an app or APK"],
-  ["screenShare", "I shared my screen or allowed remote access"],
-  ["docs", "I shared ID documents"],
-  ["threats", "I am being threatened or blackmailed"]
+  ["otp", "Did you share an OTP?"],
+  ["apk", "Did you install an app from a link?"],
+  ["screenShare", "Did you share your screen?"],
+  ["docs", "Did you share ID documents?"],
+  ["threats", "Is someone threatening you?"]
 ];
 
 const REMINDERS = [
-  "In 1 hour: call the bank back",
-  "Tonight: review account activity",
-  "Tomorrow 10:00: check complaint status"
+  "In 1 hour: call bank",
+  "Tonight: check account",
+  "Tomorrow: check complaint"
 ];
+
+function shortLine(text) {
+  const clean = String(text || "").trim();
+  const words = clean.split(/\s+/);
+  if (words.length <= 15) return { short: clean, rest: "" };
+  return { short: words.slice(0, 14).join(" ") + "…", rest: clean };
+}
+
+function groupUrgency(task) {
+  const w = String(task.when || "").toLowerCase();
+  if (task.level === "critical" || w.includes("immediate") || w.includes("now")) return "now";
+  if (task.level === "high" || w.includes("today")) return "today";
+  return "later";
+}
+
+function downloadText(filename, content) {
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export function Recovery() {
   const { incident, updateIncident, recoveryDone, toggleRecoveryTask, navigate } = useVictim();
   const [selectedRems, setSelectedRems] = useState({});
-  const [copyStatus, setCopyStatus] = useState("Copy draft");
+  const [copyStatus, setCopyStatus] = useState(EN_COPY.recovery.copyTextBtn);
 
   const tasks = buildActionPlan(incident);
   const doneCount = tasks.filter(x => recoveryDone[x.id]).length;
   const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
   const draft = generateComplaintDraft(incident);
-  const activeRemsCount = Object.values(selectedRems).filter(Boolean).length;
+
+  const nowTasks = tasks.filter(t => groupUrgency(t) === "now").slice(0, 3);
+  const todayTasks = tasks.filter(t => groupUrgency(t) === "today");
+  const laterTasks = tasks.filter(t => groupUrgency(t) === "later");
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(draft);
       setCopyStatus("Copied");
-      setTimeout(() => setCopyStatus("Copy draft"), 1600);
+      setTimeout(() => setCopyStatus(EN_COPY.recovery.copyTextBtn), 1600);
     } catch {
       setCopyStatus("Press Ctrl+C");
     }
   };
 
+  const renderTask = t => {
+    const { short, rest } = shortLine(t.why || t.detail);
+    return (
+      <li key={t.id} className="card stack-xs">
+        <label className="check-row-top">
+          <input
+            type="checkbox"
+            checked={Boolean(recoveryDone[t.id])}
+            onChange={() => toggleRecoveryTask(t.id)}
+          />
+          <strong>{plainActionTitle(t.id, t.title)}</strong>
+        </label>
+        {short && <p className="small muted">{short}</p>}
+        {rest && (
+          <details className="secondary-panel">
+            <summary className="small">{EN_COPY.common.how}</summary>
+            <p className="small muted">{rest}</p>
+          </details>
+        )}
+        {t.portal && (
+          <div>
+            <a className="btn ghost small" href={t.portal} target="_blank" rel="noopener noreferrer">
+              <span>{t.portalLabel || "Open website"}</span>
+              <span className="sr-only"> (opens in a new tab)</span>
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          </div>
+        )}
+      </li>
+    );
+  };
+
   return (
     <section className="mod" aria-labelledby="recovery-title">
-      <div>
-        <div className="eyebrow">After fraud</div>
-        <h1 id="recovery-title">Recovery assistant</h1>
-        <p className="lede">
-          Tell it what happened (or sync directly from the Incident Helpdesk). It returns a checklist in the order that matters, tracks what you finish, and drafts your complaint.
-        </p>
+      <PageHeader
+        routeId="recovery"
+        titleId="recovery-title"
+        title={EN_COPY.recovery.title}
+        intro={EN_COPY.recovery.intro}
+      />
+
+      {/* Top urgent card */}
+      <div className="card lv-critical stack">
+        <div className="risk-top">
+          <div>
+            <h2>{EN_COPY.recovery.topCallTitle}</h2>
+            <p className="small muted">{EN_COPY.recovery.topCallSub}</p>
+          </div>
+          <FlowButton
+            text={EN_COPY.common.call1930}
+            href="tel:1930"
+            variant="primary"
+            size="md"
+            icon={<PhoneCall size={18} aria-hidden="true" />}
+          />
+        </div>
+        <a
+          href="#second"
+          className="small"
+          onClick={e => {
+            e.preventDefault();
+            navigate("second");
+          }}
+        >
+          {EN_COPY.recovery.secondScamLink}
+        </a>
       </div>
 
-      <Callout level="critical" title="If money has left your account, call 1930 now and tell your bank">
-        1930 is the national cyber financial fraud helpline. Speed matters, and recovery is never guaranteed.
-      </Callout>
+      {/* Progress & Do now */}
+      <div className="card stack">
+        <div className="risk-top">
+          <h2>{EN_COPY.recovery.doNowGroup}</h2>
+          <span className="small tabular">{doneCount} of {tasks.length} steps done</span>
+        </div>
+        <Meter value={pct} level="low" label="Recovery progress" />
+        <ul className="plain stack-xs">
+          {nowTasks.map(renderTask)}
+        </ul>
 
-      <Callout
-        level="high"
-        title="Watch out for secondary recovery scams"
-        action={
-          <a
-            className="btn ghost small"
-            href="#second"
-            onClick={e => { e.preventDefault(); navigate("second"); }}
-          >
-            Check a follow-up message
-          </a>
-        }
-      >
-        Fraudsters often contact victims later posing as a "cyber recovery cell" or lawyer asking for a processing fee. Never pay upfront to recover lost funds.
-      </Callout>
+        {todayTasks.length > 0 && (
+          <details className="secondary-panel">
+            <summary className="small">
+              {EN_COPY.recovery.todayGroup} ({todayTasks.length} steps)
+            </summary>
+            <ul className="plain stack-xs mt-2">{todayTasks.map(renderTask)}</ul>
+          </details>
+        )}
 
-      <div className="grid2">
-        <div className="card stack">
-          <h2>What happened</h2>
+        {laterTasks.length > 0 && (
+          <details className="secondary-panel">
+            <summary className="small">
+              {EN_COPY.recovery.laterGroup} ({laterTasks.length} steps)
+            </summary>
+            <ul className="plain stack-xs mt-2">{laterTasks.map(renderTask)}</ul>
+          </details>
+        )}
+      </div>
+
+      {/* Optional intake questions */}
+      <details className="card secondary-panel">
+        <summary className="small"><strong>{EN_COPY.recovery.whatHappened}</strong></summary>
+        <div className="stack-xs mt-2">
           <div className="checks">
             {INTAKE.map(([k, label]) => {
               const checked = k === "threats" ? Boolean(incident.threats) : Boolean(incident.sharedItems[k]);
@@ -96,115 +195,87 @@ export function Recovery() {
               );
             })}
           </div>
-
-          <div className="grid2">
+          <div className="row">
             <div>
-              <label className="label" htmlFor="rAmt">Amount lost (₹)</label>
+              <label className="label" htmlFor="rAmt">{EN_COPY.recovery.amountLabel}</label>
               <input
-                type="number"
                 id="rAmt"
+                type="number"
                 min="0"
-                value={incident.amountLost || 0}
-                onChange={e => {
-                  const val = Math.max(0, Number(e.target.value) || 0);
-                  updateIncident(inc => {
-                    inc.amountLost = val;
-                    if (val > 0) inc.sharedItems.moneyTransferred = true;
-                  });
-                }}
+                value={incident.amountLost || ""}
+                onChange={e => updateIncident(inc => { inc.amountLost = Number(e.target.value) || 0; })}
               />
             </div>
             <div>
-              <label className="label" htmlFor="rRef">Transaction reference</label>
+              <label className="label" htmlFor="rRef">{EN_COPY.recovery.refLabel}</label>
               <input
-                type="text"
                 id="rRef"
-                spellCheck={false}
-                value={incident.txRef}
+                type="text"
+                value={incident.txRef || ""}
                 onChange={e => updateIncident(inc => { inc.txRef = e.target.value; })}
               />
             </div>
           </div>
         </div>
+      </details>
 
-        <div className="card stack">
-          <div className="risk-top">
-            <h2>Your checklist</h2>
-            <span className="small muted tabular">{doneCount} of {tasks.length} done</span>
-          </div>
-          <Meter value={pct} level="low" label={`${doneCount} of ${tasks.length} checklist items completed`} />
-          <div className="tasks">
-            {tasks.map(x => {
-              const isDone = Boolean(recoveryDone[x.id]);
-              const portal = x.portalKey ? GOV_PORTALS[x.portalKey] : null;
-              return (
-                <label key={x.id} className={`task${isDone ? " done" : ""} lv-${x.lv}`}>
-                  <input
-                    type="checkbox"
-                    checked={isDone}
-                    onChange={() => toggleRecoveryTask(x.id)}
-                  />
-                  <span className="task-body">
-                    <span className="task-head">
-                      <span className="tt">{x.title}</span>
-                      <span className={`when lv-${x.lv}`}>{x.whenLabel}</span>
-                    </span>
-                    <span className="small muted">{x.detail}</span>
-                    {portal && (
-                      <span className="task-portal">
-                        <a href={portal.url} target="_blank" rel="noopener noreferrer">
-                          {portal.name} <ExternalLink size={12} strokeWidth={1.5} />
-                        </a>
-                      </span>
-                    )}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
+      {/* Complaint ready */}
+      <div className="card stack">
+        <h2>{EN_COPY.recovery.complaintReady}</h2>
+        <div className="row">
+          <button type="button" className="btn" onClick={handleCopy}>
+            <Copy size={16} aria-hidden="true" />
+            <span>{copyStatus}</span>
+          </button>
+          <a
+            className="btn ghost"
+            href="https://cybercrime.gov.in/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>{EN_COPY.recovery.openPortalBtn}</span>
+            <span className="sr-only"> (opens in a new tab)</span>
+            <ExternalLink size={16} aria-hidden="true" />
+          </a>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => downloadText("cyberseva-complaint.txt", draft)}
+          >
+            <Download size={16} aria-hidden="true" />
+            <span>{EN_COPY.recovery.downloadBtn}</span>
+          </button>
+        </div>
+
+        <details className="secondary-panel">
+          <summary className="small">{EN_COPY.recovery.previewSummary}</summary>
+          <pre className="wrap-pre mt-2">{draft}</pre>
+        </details>
+      </div>
+
+      {/* Reminders */}
+      <div className="card stack-xs">
+        <span className="label">{EN_COPY.recovery.remindersTitle}</span>
+        <div className="row">
+          {REMINDERS.map(r => (
+            <button
+              key={r}
+              type="button"
+              className="chip-btn"
+              aria-pressed={Boolean(selectedRems[r])}
+              onClick={() => setSelectedRems(prev => ({ ...prev, [r]: !prev[r] }))}
+            >
+              {r}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="grid2">
-        <div className="card stack">
-          <div className="risk-top">
-            <h2>Complaint draft</h2>
-            <button type="button" className="btn ghost small" onClick={handleCopy}>
-              <Copy size={16} strokeWidth={1.5} />
-              <span>{copyStatus}</span>
-            </button>
-          </div>
-          <p className="muted small">
-            Review and correct it before you file it on{" "}
-            <a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">cybercrime.gov.in</a>.
-          </p>
-          <pre className="draft">{draft}</pre>
-        </div>
-
-        <div className="card stack">
-          <h2>Reminders</h2>
-          <p className="muted small">
-            Pick the follow-ups you want. The full product asks permission first and sends them as notifications.
-          </p>
-          <div className="row">
-            {REMINDERS.map((r, i) => (
-              <button
-                key={i}
-                type="button"
-                className="chip-btn"
-                aria-pressed={Boolean(selectedRems[i])}
-                onClick={() => setSelectedRems(prev => ({ ...prev, [i]: !prev[i] }))}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
-          {activeRemsCount > 0 && (
-            <p className="small muted" aria-live="polite">
-              {activeRemsCount} reminder{activeRemsCount > 1 ? "s" : ""} chosen. This prototype does not send notifications.
-            </p>
-          )}
-        </div>
+      <div className="next-step-bar">
+        <button type="button" className="btn ghost" onClick={() => navigate("timeline")}>
+          <span>{EN_COPY.recovery.nextLabel}</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </button>
       </div>
     </section>
   );

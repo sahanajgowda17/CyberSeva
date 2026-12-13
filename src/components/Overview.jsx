@@ -55,7 +55,9 @@ export function Overview() {
     companionSynced,
     recoveryDone,
     navigate,
-    startDemoWalkthrough
+    startDemoWalkthrough,
+    simpleView,
+    setSimpleView
   } = useVictim();
 
   const isDemo = !companionSynced && incident.source === "demo";
@@ -121,6 +123,13 @@ export function Overview() {
             <p className="landing-reassurance">
               Free. No sign-in. What you type stays on your device.
             </p>
+            <button
+              type="button"
+              className="landing-simple-link"
+              onClick={() => setSimpleView(!simpleView)}
+            >
+              {simpleView ? "Using simple view (turn off)" : "Hard to read? Use simple view."}
+            </button>
           </div>
         </div>
       </section>
