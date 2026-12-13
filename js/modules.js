@@ -48,8 +48,8 @@
     { id: "family", label: "Family safety", group: "Beyond" },
     { id: "simulate", label: "Scam simulator", group: "Beyond" }
   ];
-  const DEMO = ["analyze", "journey", "verify", "timeline", "recovery", "second"];
-  const DEMO_LABEL = { analyze: "Analyze", journey: "Predict", verify: "Verify", timeline: "Investigate", recovery: "Recover", second: "Protect" };
+  const DEMO = ["analyze", "companion", "timeline", "recovery", "second"];
+  const DEMO_LABEL = { analyze: "Detect", companion: "AI Helpdesk", timeline: "Investigate", recovery: "Recover", second: "Second-Scam Shield" };
   const S = { demo: false };
   const label = id => MODS.find(m => m.id === id).label;
 
@@ -88,6 +88,61 @@
           '<a class="chip" href="https://www.indiacode.nic.in/" target="_blank" rel="noopener">India Code (IT Act &amp; BNS 2023)</a>' +
         "</div>";
     }
+    renderDashboard();
+  }
+
+  function renderDashboard(){
+    const box = $("#dashMetrics");
+    if (!box || !global.VictimState) return;
+    const vs = global.VictimState.get();
+    const inc = vs.incident;
+    const risk = E.assessVictimRisk(inc);
+    const cat = D.SCAM_TYPOLOGIES[inc.primaryCategory];
+    const plan = E.buildActionPlan(inc);
+    const doneCount = plan.filter(x => R.done[x.id]).length;
+    const isDemo = !vs.companionSynced && inc.source === "demo";
+
+    const exposures = [];
+    if (inc.sharedItems.otp) exposures.push("OTP");
+    if (inc.sharedItems.upiPin) exposures.push("UPI PIN");
+    if (inc.sharedItems.apk || inc.sharedItems.screenShare) exposures.push("Remote App/APK");
+    if (inc.sharedItems.docs) exposures.push("ID Docs");
+    if (inc.sharedItems.clickedLink) exposures.push("Phishing Link");
+    if (inc.threats) exposures.push("Coercion");
+
+    const evs = (inc.reportedEvents || []).slice(-3).reverse();
+    const hasTriage = Boolean(vs.companionSynced || inc.rawNarrative || inc.amountLost > 0);
+    const hasTimeline = (inc.reportedEvents || []).length > 0;
+
+    box.innerHTML =
+      '<div class="card stack">' +
+        '<div class="risk-top"><div><span class="label">Live Protection Overview</span><h2>Current Incident Status &amp; Threat Summary</h2></div>' +
+          '<span class="chip">' + (isDemo ? "Simulated Demo Case (Bengaluru)" : "Active User Session Data") + "</span></div>" +
+        '<div class="kpi-grid">' +
+          '<div class="kpi-card lv-' + risk.level + '"><span class="label">Risk Level</span><div class="kpi-val">' + LV[risk.level].toUpperCase() + '</div><div class="kpi-sub">Triage score: ' + risk.score + ' / 100</div></div>' +
+          '<div class="kpi-card lv-' + (inc.amountLost > 0 ? "critical" : "medium") + '"><span class="label">Financial &amp; Data Impact</span><div class="kpi-val">' + (inc.amountLost > 0 ? "₹" + Number(inc.amountLost).toLocaleString("en-IN") : "₹0 lost") + '</div><div class="kpi-sub">' + esc(exposures.length ? exposures.join(", ") : "No credential loss logged") + '</div></div>' +
+          '<div class="kpi-card lv-' + (hasTimeline ? "high" : "low") + '"><span class="label">Evidence Logged</span><div class="kpi-val">' + (inc.reportedEvents || []).length + ' events</div><div class="kpi-sub">' + esc(cat ? cat.label : "No incident logged") + '</div></div>' +
+          '<div class="kpi-card lv-low"><span class="label">Recovery Progress</span><div class="kpi-val">' + doneCount + ' of ' + plan.length + '</div><div class="kpi-sub"><a href="#recovery">Open checklist &amp; draft</a></div></div>' +
+        "</div>" +
+        '<div class="grid2" style="gap:14px">' +
+          '<div class="card flat stack">' +
+            '<div class="risk-top"><h3>Recent Suspicious Activity</h3><a class="small" href="#timeline">View full timeline</a></div>' +
+            (evs.length
+              ? evs.map(ev => '<div class="act-row"><div><div class="small"><b>' + esc(ev.type || "Event") + '</b> · ' + esc(ev.from || "Source") + '</div><div class="small muted">' + esc(ev.text.length > 95 ? ev.text.slice(0, 95) + "…" : ev.text) + '</div></div><span class="chip">' + esc(ev.time || "Day " + (ev.day || 1)) + '</span></div>').join("")
+              : '<p class="small muted">No suspicious activity recorded yet.</p>') +
+          "</div>" +
+          '<div class="card flat stack">' +
+            '<div class="risk-top"><h3>Response Workflow Status</h3><a class="small" href="#companion">Continue in Helpdesk</a></div>' +
+            '<div class="stage-bar">' +
+              '<a class="stage-step on" href="#analyze" style="text-decoration:none;color:inherit"><b>1. Detect</b>Analyze message &amp; URL</a>' +
+              '<a class="stage-step' + (hasTriage ? " on" : "") + '" href="#companion" style="text-decoration:none;color:inherit"><b>2. Helpdesk</b>Triage, laws &amp; Q&amp;A</a>' +
+              '<a class="stage-step' + (hasTimeline ? " on" : "") + '" href="#timeline" style="text-decoration:none;color:inherit"><b>3. Investigate</b>Evidence &amp; chain</a>' +
+              '<a class="stage-step' + (plan.length ? " on" : "") + '" href="#recovery" style="text-decoration:none;color:inherit"><b>4. Recover</b>1930, draft &amp; shield</a>' +
+            "</div>" +
+            '<p class="small muted">Clearly distinguishes simulated sample case data from live entries made in CyberSeva.</p>' +
+          "</div>" +
+        "</div>" +
+      "</div>";
   }
 
   function currentId(){
@@ -101,6 +156,7 @@
     $$("#nav a, #topNav a").forEach(a => a.setAttribute("aria-current", a.dataset.id === id ? "page" : "false"));
     renderDemoBar(id);
     renderSyncBanner();
+    if (id === "overview") renderDashboard();
     const a = $('#topNav a[aria-current="page"]');
     if (a && a.scrollIntoView && innerWidth <= 960) a.scrollIntoView({ inline: "center", block: "nearest" });
     try { window.scrollTo(0, 0); } catch (e) {}
@@ -115,7 +171,15 @@
       '<div class="steps">' + DEMO.map((d, j) => '<span class="st' + (j === i ? " on" : j < i ? " done" : "") + '">' + (j + 1) + ". " + DEMO_LABEL[d] + "</span>").join("") + "</div>" +
       '<button id="dBack"' + (i === 0 ? " disabled" : "") + '>Back</button><button class="go" id="dNext">' + (i === DEMO.length - 1 ? "Finish demo" : "Next step") + '</button><button id="dExit">Exit</button>';
     $("#dBack").onclick = () => { location.hash = DEMO[i - 1]; };
-    $("#dNext").onclick = () => { if (i === DEMO.length - 1) { S.demo = false; location.hash = "overview"; } else location.hash = DEMO[i + 1]; };
+    $("#dNext").onclick = () => {
+      if (i === DEMO.length - 1) { S.demo = false; location.hash = "overview"; return; }
+      const nxt = DEMO[i + 1];
+      if (id === "analyze" && nxt === "companion" && $("#anaText") && $("#anaText").value.trim() && global.CyberSevaCompanion && global.CyberSevaCompanion.ingestExternalText) {
+        global.CyberSevaCompanion.ingestExternalText($("#anaText").value.trim());
+        return;
+      }
+      location.hash = nxt;
+    };
     $("#dExit").onclick = () => { S.demo = false; renderDemoBar(id); };
   }
 
@@ -135,6 +199,7 @@
 
   /* ============ 1. Scam Analyzer ============ */
   const SAMPLES = [
+    { k: "Bank KYC SMS", t: "Dear customer, your SBI KYC expires today. Your account will be blocked in 10 minutes. Update immediately or tell me your OTP: http://sbi-kyc-update.in/login" },
     { k: "Bank OTP call", t: "Hello sir, I am calling from SBI security department. Your account will be blocked in 10 minutes. Tell me the OTP you just received to verify your account." },
     { k: "Kannada-English", t: "Nimma bank account block agutte, OTP heli. Your KYC expire aagide, immediately update madi." },
     { k: "Hindi-English", t: "Aapka account band ho jayega. Turant OTP share kijiye aur is link se app install karein: http://sbi-kyc-help.in/app.apk" },
@@ -164,33 +229,64 @@
       $("#anaText").value = SAMPLES[+b.dataset.i].t;
       runAnalyze();
     };
-    $("#anaGo").onclick = runAnalyze;
+    $("#anaGo").onclick = () => runAnalyze(true);
+    const clr = $("#anaClear");
+    if (clr) {
+      clr.onclick = () => {
+        $("#anaText").value = "";
+        const err = $("#anaErr");
+        if (err) { err.hidden = true; err.textContent = ""; }
+        $("#anaOut").innerHTML = '<div class="card stack"><p class="muted">Input cleared. Paste another message, SMS, or call transcript on the left, or pick a sample scenario.</p></div>';
+        $("#anaText").focus();
+      };
+    }
     $("#anaText").value = SAMPLES[0].t;
   }
 
-  function runAnalyze(){
+  function runAnalyze(fromUserClick){
     const raw = $("#anaText").value.trim();
     const out = $("#anaOut");
-    if (!raw) { out.innerHTML = '<div class="card"><p class="muted">Paste a message or choose a sample to see the analysis.</p></div>'; return; }
+    const err = $("#anaErr");
+    if (!raw) {
+      if (fromUserClick && err) {
+        err.hidden = false;
+        err.textContent = "Please paste a suspicious message or choose one of the sample scenarios above.";
+      }
+      out.innerHTML = '<div class="card"><p class="muted">Paste a message or choose a sample to see the analysis.</p></div>';
+      return;
+    }
+    if (err) { err.hidden = true; err.textContent = ""; }
     const a = E.analyze(raw);
     const acts = a.actions.map(k => '<span class="chip act">' + E.ACTIONS[k].label + "</span>").join(" ") || '<span class="muted small">None found</span>';
     const tacs = a.tactics.map(k => '<span class="chip tac">' + E.TACTICS[k].label + "</span>").join(" ") || '<span class="muted small">None found</span>';
     const signs = a.tactics.map(k => E.TACTICS[k].sign);
     a.actions.forEach(k => signs.push("Asks you to <b>" + E.ACTIONS[k].label.toLowerCase() + "</b>. Risk: " + E.ACTIONS[k].risk.toLowerCase() + "."));
     if (a.link) signs.push("Contains a link (" + esc(a.link.length > 46 ? a.link.slice(0, 46) + "…" : a.link) + "). Open official sites by typing the address yourself, never from a message.");
-    const safe = a.actions.length ? E.ACTIONS[a.actions[0]].safe : (a.level === "low" ? "No scam pattern found. This is a demo engine, so stay careful with anything unexpected." : "Do not click or reply. Check the claim in the official app or website that you open yourself.");
+    const safe = a.actions.length ? E.ACTIONS[a.actions[0]].safe : (a.level === "low" ? "No scam pattern found. This is a rule-based check, so stay careful with anything unexpected." : "Do not click or reply. Check the claim in the official app or website that you open yourself.");
     const showGloss = a.lang !== "English";
+    const scoreFormula = a.score === 0
+      ? "0 manipulation tactics and 0 risky action requests detected."
+      : a.tactics.length + " tactic(s) × 12 pts + " + a.actions.length + " requested action(s)" +
+        (a.tactics.includes("impersonation") && (a.tactics.includes("urgency") || a.tactics.includes("fear")) ? " + 15 pts combined pressure boost" : "") + " (capped at 100).";
 
     out.innerHTML =
       '<div class="card stack lv-' + a.level + '"><div class="risk-top"><div><span class="label">Suspected category</span><h2>' + a.category + "</h2></div>" + pill(a.level) + "</div>" +
-      '<div><div class="meter" role="img" aria-label="Risk score ' + a.score + ' of 100"><span style="width:' + Math.max(a.score, 3) + '%"></span></div><div class="row small muted" style="justify-content:space-between;margin-top:4px"><span>Risk score</span><span class="mono">' + a.score + " / 100</span></div></div>" +
+      '<div><div class="meter" role="img" aria-label="Risk score ' + a.score + ' of 100"><span style="width:' + Math.max(a.score, 3) + '%"></span></div><div class="row small muted" style="justify-content:space-between;margin-top:4px"><span>Score basis: ' + esc(scoreFormula) + '</span><span class="mono">' + a.score + " / 100</span></div></div>" +
       '<div class="quote">' + E.highlight(raw) + "</div>" +
       '<div><span class="label">Action the sender wants</span><div class="row">' + acts + "</div></div>" +
       '<div><span class="label">Tactics detected</span><div class="row">' + tacs + "</div></div>" +
-      (showGloss ? '<div class="dashed small"><span class="label">Language: ' + a.lang + " (rough normalised reading)</span>" + esc(E.gloss(raw)) + "</div>" : "") + "</div>" +
+      (showGloss ? '<div class="dashed small"><span class="label">Language: ' + a.lang + " (rough normalised reading)</span>" + esc(E.gloss(raw)) + "</div>" : "") +
+      (a.score >= 10 || a.link
+        ? '<div class="row" style="border-top:1px solid var(--line);padding-top:10px"><button type="button" class="btn saffron" id="anaEscalateBtn">Open in Incident Helpdesk &amp; Log Evidence</button><a class="btn ghost" href="#verify">Verify Sender / Link</a></div>'
+        : "") + "</div>" +
       (signs.length ? '<div class="card stack"><h2>Warning signs</h2><ul class="plain">' + signs.map(s => "<li>" + s + "</li>").join("") + "</ul></div>" : "") +
       '<div class="callout lv-low" style="--lv:var(--ok);--lv-soft:var(--ok-soft)"><b>What to do</b>' + safe + "</div>" +
       '<div class="card stack"><div class="risk-top"><h2>In your language</h2><div class="seg" id="langSeg" role="group" aria-label="Language"><button data-l="en">English</button><button data-l="hi" lang="hi">हिन्दी</button><button data-l="kn" lang="kn">ಕನ್ನಡ</button></div></div><div class="lang-box" id="langBox" aria-live="polite"></div></div>';
+
+    const escBtn = $("#anaEscalateBtn");
+    if (escBtn && global.CyberSevaCompanion && global.CyberSevaCompanion.ingestExternalText) {
+      escBtn.onclick = () => { global.CyberSevaCompanion.ingestExternalText(raw); };
+    }
 
     const paint = () => {
       $$("#langSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === A.lang));
@@ -396,16 +492,38 @@
     if (hasRec) parts.push("a possible recovery scam");
     const senders = new Set(EV.map(e => e.from)).size;
 
+    const inc = global.VictimState.get().incident;
+    const cat = D.SCAM_TYPOLOGIES[inc.primaryCategory];
+    const impactFlags = [];
+    if (inc.sharedItems.otp) impactFlags.push("OTP exposed");
+    if (inc.sharedItems.upiPin) impactFlags.push("UPI PIN exposed");
+    if (inc.sharedItems.apk || inc.sharedItems.screenShare) impactFlags.push("Device / remote-access exposure");
+    if (inc.sharedItems.docs) impactFlags.push("Identity documents exposed");
+    if (inc.suspectUrls.length) impactFlags.push("Phishing link(s): " + inc.suspectUrls.length);
+
     $("#tlSummary").innerHTML =
-      '<div class="risk-top"><h2>Incident summary</h2><span class="chip">Automated notes (verify before filing)</span></div>' +
+      '<div class="risk-top"><div><span class="label">Structured Investigation Summary</span><h2>' + esc(cat ? cat.label : "Reported Incident Chain") + '</h2></div><span class="chip">' + (inc.source === "demo" ? "Sample Case Evidence" : "Active Incident Evidence") + '</span></div>' +
       "<p>" + EV.length + " pieces of evidence from " + senders + " source(s)" + (parts.length ? " appear consistent with " + parts.join(", then ") + "." : " logged so far.") + "</p>" +
-      '<p class="small muted">This is a reading of what you supplied, not a finding. Check each inferred link against your own records before you rely on it in a report.</p>';
+      '<div class="grid2 small" style="gap:10px">' +
+        '<div class="reported-box"><b>Potential Financial Impact:</b> ' + (inc.amountLost > 0 ? "₹" + Number(inc.amountLost).toLocaleString("en-IN") + " reported lost" : "₹0 reported so far") + "</div>" +
+        '<div class="reported-box"><b>Personal Data / Device Impact:</b> ' + esc(impactFlags.length ? impactFlags.join(", ") : "No credential or device compromise recorded") + "</div>" +
+      "</div>" +
+      '<div class="row" style="justify-content:space-between">' +
+        '<span class="small muted">Review and confirm timeline evidence before generating final recovery filings.</span>' +
+        '<a class="btn ghost small" href="#recovery">Review Evidence &amp; Open Recovery Draft</a>' +
+      "</div>";
   }
 
   function initTimeline(){
     $("#aAdd").onclick = () => {
       const text = $("#aText").value.trim();
-      if (!text) { $("#aText").focus(); return; }
+      const err = $("#aErr");
+      if (!text) {
+        if (err) { err.hidden = false; err.textContent = "Please describe what the SMS, call, or screenshot showed before adding."; }
+        $("#aText").focus();
+        return;
+      }
+      if (err) { err.hidden = true; err.textContent = ""; }
       global.VictimState.updateIncident(inc => {
         inc.reportedEvents.push({
           day: +$("#aDay").value,
@@ -540,8 +658,9 @@
     if (F.share.evidence) lines.push(inc.reportedEvents.length + " timeline item(s) logged");
     if (F.share.plan) lines.push("Checklist: " + E.buildActionPlan(inc).length + " priority actions");
 
+    const callerName = inc.source === "demo" ? "Priya" : "Your family member";
     if (F.asked) {
-      $("#fPhone").innerHTML = '<div class="bubble"><b>Priya needs your help.</b><br>She may have been targeted by a scam and wants you to call her.' + (lines.length ? "<br><br>" + lines.map(esc).join("<br>") : "") + "</div>";
+      $("#fPhone").innerHTML = '<div class="bubble"><b>' + callerName + ' needs your help.</b><br>They may have been targeted by a scam and want you to call them.' + (lines.length ? "<br><br>" + lines.map(esc).join("<br>") : "") + "</div>";
       $("#fNote").textContent = "Only these selected details would be shared with " + nm + ". Nothing else is visible to them.";
     } else {
       $("#fPhone").innerHTML = '<p class="muted small">Press "Ask for help" to preview the message ' + esc(nm) + " would get.</p>";
@@ -572,7 +691,25 @@
     $("#fToggles").onchange = e => { const k = e.target.dataset.k; if (k) { F.share[k] = e.target.checked; famRender(); } };
     $("#fAsk").onclick = () => { F.asked = true; famRender(); };
     $("#fRevoke").onclick = () => { Object.keys(F.share).forEach(k => { F.share[k] = false; }); F.asked = true; famRender(); };
-    $("#fAdd").onclick = () => { const v = $("#fNew").value.trim(); if (!v) return; F.contacts.push(v); F.sel = F.contacts.length - 1; $("#fNew").value = ""; F.asked = false; famRender(); };
+    $("#fAdd").onclick = () => {
+      const v = $("#fNew").value.trim();
+      const err = $("#fErr");
+      if (!v) {
+        if (err) { err.hidden = false; err.textContent = "Enter a contact name first (for example: Meera (sister))."; }
+        $("#fNew").focus();
+        return;
+      }
+      if (F.contacts.some(c => c.toLowerCase() === v.toLowerCase())) {
+        if (err) { err.hidden = false; err.textContent = "This contact is already in your trusted contacts list."; }
+        return;
+      }
+      if (err) { err.hidden = true; err.textContent = ""; }
+      F.contacts.push(v);
+      F.sel = F.contacts.length - 1;
+      $("#fNew").value = "";
+      F.asked = false;
+      famRender();
+    };
     famRender();
   }
 
@@ -657,6 +794,7 @@
       const anaBtn = $("#anaFromCompanion");
       if (anaBtn) anaBtn.hidden = !(inc.rawNarrative || inc.summaryText);
     }
+    renderDashboard();
     tlRender();
     recRender();
     runSS();

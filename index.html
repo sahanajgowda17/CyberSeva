@@ -85,12 +85,15 @@
       <div class="hero">
         <div class="eyebrow">Citizen Digital Fraud Helpdesk &amp; Recovery Portal</div>
         <h1>Report, verify, and recover from digital fraud step by step.</h1>
-        <p class="lede">CyberSeva helps citizens understand suspicious calls or messages, verify who is actually contacting them, see potentially relevant Indian laws, and prepare a complaint draft for <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a>.</p>
+        <p class="lede">CyberSeva helps citizens analyze suspicious messages, consult the AI Response Companion, organize investigation evidence, and prepare a complaint draft for <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a>.</p>
         <div class="row">
           <button class="btn big saffron" id="openCompanionBtn">Open CyberSeva Incident Helpdesk</button>
-          <button class="btn big ghost" id="startDemo">View Sample Case Walkthrough</button>
+          <button class="btn big" id="startDemo">Start Bank KYC Signature Demo</button>
+          <a class="btn big ghost" href="#analyze">Analyze a Suspicious Message</a>
         </div>
       </div>
+
+      <div id="dashMetrics" class="stack"></div>
 
       <div class="card flat stack">
         <h2>CyberSeva · Conversational Cybercrime Response Companion</h2>
@@ -173,7 +176,8 @@
         <div class="card stack">
           <div><span class="label">Try a sample</span><div class="row" id="samples"></div></div>
           <div><label class="label" for="anaText">Message or transcript</label><textarea id="anaText" spellcheck="false"></textarea></div>
-          <div class="row"><button class="btn" id="anaGo">Analyze</button><span class="muted small">Nothing leaves this page.</span></div>
+          <div class="row"><button class="btn" id="anaGo" type="button">Analyze</button><button class="btn ghost" id="anaClear" type="button">Analyze another</button><span class="muted small">Runs locally in browser.</span></div>
+          <p class="small" id="anaErr" style="color:var(--crit)" aria-live="polite" hidden></p>
         </div>
         <div class="stack" id="anaOut"></div>
       </div>
@@ -227,7 +231,8 @@
           </div>
           <div><label class="label" for="aFrom">From (number, UPI ID or name)</label><input type="text" id="aFrom" placeholder="e.g. 70XXX 55318"></div>
           <div><label class="label" for="aText">What it said or showed</label><textarea id="aText" style="min-height:80px"></textarea></div>
-          <div><button class="btn" id="aAdd">Add to timeline</button></div>
+          <div><button class="btn" id="aAdd" type="button">Add to timeline</button></div>
+          <p class="small" id="aErr" style="color:var(--crit)" aria-live="polite" hidden></p>
         </div></details>
     </section>
 
@@ -236,6 +241,7 @@
       <div><div class="eyebrow">After fraud</div><h1>Recovery assistant</h1>
       <p class="lede">Tell it what happened (or sync directly from CyberSeva Incident Helpdesk). It returns a checklist in the order that matters, tracks what you finish and drafts your complaint.</p></div>
       <div class="callout lv-critical" style="--lv:var(--crit);--lv-soft:var(--crit-soft)"><b>If money has left your account, call 1930 now and tell your bank.</b>1930 is the national cyber financial fraud helpline. Speed matters, and recovery is never guaranteed.</div>
+      <div class="callout lv-high" style="--lv:var(--high);--lv-soft:var(--high-soft)"><div class="risk-top"><div><b>Watch out for secondary recovery scams</b><span class="small">Fraudsters often contact victims later posing as a "cyber recovery cell" or lawyer asking for a processing fee. Never pay upfront to recover lost funds.</span></div><a class="btn ghost small" href="#second">Check a follow-up message</a></div></div>
       <div class="grid2">
         <div class="card stack">
           <h2>What happened</h2>
@@ -285,7 +291,8 @@
         <div class="card stack">
           <h2>Trusted contacts</h2>
           <div class="row" id="fContacts"></div>
-          <div class="row" style="flex-wrap:nowrap"><input type="text" id="fNew" placeholder="Add a name, e.g. Meera (sister)" aria-label="New trusted contact"><button class="btn ghost" id="fAdd">Add</button></div>
+          <div class="row" style="flex-wrap:nowrap"><input type="text" id="fNew" placeholder="Add a name, e.g. Meera (sister)" aria-label="New trusted contact"><button class="btn ghost" id="fAdd" type="button">Add</button></div>
+          <p class="small" id="fErr" style="color:var(--crit)" aria-live="polite" hidden></p>
           <h2 style="margin-top:6px">Share with <span id="fWho"></span></h2>
           <div id="fToggles"></div>
           <div class="row"><button class="btn" id="fAsk">Ask for help</button><button class="btn ghost" id="fRevoke">Stop sharing</button></div>

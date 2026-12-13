@@ -457,7 +457,13 @@
 
   async function handleUserMessage(rawText){
     const text = String(rawText || "").trim();
-    if (!text || COMPANION.processing) return;
+    const statusEl = $("#cVoiceStatus");
+    if (!text) {
+      if (statusEl) statusEl.textContent = "Please describe what happened or pick one of the sample situations above.";
+      return;
+    }
+    if (COMPANION.processing) return;
+    if (statusEl) statusEl.textContent = "";
 
     if (text === "Sync & open Recovery Checklist") {
       syncToPlatform("recovery");
@@ -974,10 +980,21 @@
     renderWorkbench();
   }
 
+  async function ingestExternalText(rawText){
+    const text = String(rawText || "").trim();
+    if (!text) return;
+    initIncident();
+    COMPANION.activeTab = "triage";
+    location.hash = "companion";
+    renderCompanion();
+    await handleUserMessage(text);
+  }
+
   initIncident();
   global.CyberSevaCompanion = {
     render: renderCompanion,
     handleUserMessage,
+    ingestExternalText,
     extractFactsFromTurn,
     pickNextQuestion
   };
