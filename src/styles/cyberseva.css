@@ -85,6 +85,7 @@
 html {
   scroll-padding-top: 76px;
   font-size: 16px;
+  overflow-x: clip;
 }
 html[data-scale="sm"] {
   font-size: 14.5px;
@@ -100,6 +101,7 @@ body {
   font-family: var(--f-body);
   font-size: 1rem;
   line-height: 1.55;
+  overflow-x: clip;
   padding-bottom: env(safe-area-inset-bottom, 0px);
   -webkit-font-smoothing: antialiased;
 }
@@ -133,8 +135,23 @@ button, input, select, textarea {
   color: inherit;
 }
 :focus-visible {
-  outline: 2px solid var(--saffron);
+  outline: 3px solid var(--saffron);
   outline-offset: 2px;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: var(--r-ctrl);
+  background: var(--navy-deep);
+  color: #FFFFFF;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus-visible {
+  left: 16px;
 }
 .mono {
   font-family: var(--f-mono);
@@ -456,9 +473,130 @@ button, input, select, textarea {
   flex-wrap: wrap;
 }
 
+/* Landing Page: Full-width Dark Hero + Closing Banner (unaffected by theme toggle) */
+.landing-page {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.landing-hero,
+.landing-closing {
+  --hero-bg: #0B121E;
+  --hero-ink: #FFFFFF;
+  --hero-sub: #E2E8F0;
+  --hero-muted: #CBD5E1;
+  --hero-grid: rgba(255, 255, 255, 0.055);
+  position: relative;
+  overflow: hidden;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  padding: clamp(48px, 7vw, 84px) max(20px, env(safe-area-inset-left, 0px));
+}
+.landing-hero {
+  margin-top: -24px;
+}
+.landing-closing {
+  padding: clamp(40px, 6vw, 64px) max(20px, env(safe-area-inset-left, 0px));
+  border-radius: 0;
+}
+.landing-hero-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(0deg, var(--hero-grid) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(90deg, var(--hero-grid) 0 1px, transparent 1px 40px);
+}
+.landing-hero-inner,
+.landing-closing-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.landing-hero-title {
+  color: #FFFFFF;
+  font-size: clamp(2.5rem, 8vw, 5.25rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  max-width: 14ch;
+  background: linear-gradient(180deg, #FFFFFF 0%, #D9DEE7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.landing-hero-sub {
+  font-size: clamp(1.125rem, 2.2vw, 1.375rem);
+  line-height: 1.5;
+  color: var(--hero-sub);
+  max-width: 48ch;
+}
+.landing-closing-title {
+  color: #FFFFFF;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.landing-cta-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin-top: 4px;
+}
+@media (min-width: 600px) {
+  .landing-cta-row {
+    flex-direction: row;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+}
+.landing-cta-primary-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.landing-cta-helper {
+  font-size: 0.875rem;
+  color: var(--hero-muted);
+  padding-left: 4px;
+}
+.landing-hero-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.landing-quiet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: #FFFFFF;
+  font-size: 1rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.landing-quiet-link:hover {
+  color: #FF8A33;
+}
+.landing-reassurance {
+  font-size: 0.9375rem;
+  color: var(--hero-muted);
+}
+
 /* Homepage (Overview) */
 .home-wrap {
   max-width: 960px;
+  width: 100%;
   margin: 0 auto;
   gap: 28px;
 }
@@ -1589,6 +1727,21 @@ pre.draft {
   .comp-chat-card {
     max-height: none;
     min-height: 420px;
+  }
+}
+
+@media (forced-colors: active) {
+  .landing-hero-title {
+    background: none;
+    -webkit-text-fill-color: CanvasText;
+    color: CanvasText;
+  }
+  .card,
+  .help-card,
+  .btn,
+  .nav-dd-panel,
+  .settings-popover {
+    border: 2px solid ButtonText;
   }
 }
 

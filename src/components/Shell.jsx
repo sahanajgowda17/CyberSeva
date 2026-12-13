@@ -73,9 +73,29 @@ export function Shell({ children }) {
   const [sessionNotice, setSessionNotice] = useState("");
 
   const headerRef = useRef(null);
+  const mainRef = useRef(null);
   const triggerRefs = useRef({});
   const settingsBtnRef = useRef(null);
   const mobileMenuBtnRef = useRef(null);
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    const activeMod = MODULES.find(m => m.id === route);
+    if (activeMod) {
+      document.title = `${activeMod.label} · CYBERSEVA`;
+    }
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    const h1 = mainRef.current?.querySelector("h1");
+    if (h1) {
+      if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
+      h1.focus({ preventScroll: true });
+    } else {
+      mainRef.current?.focus({ preventScroll: true });
+    }
+  }, [route]);
 
   // Build top-level Home link and grouped dropdowns dynamically from MODULES
   const { homeModule, navGroups } = useMemo(() => {
@@ -145,6 +165,9 @@ export function Shell({ children }) {
 
   return (
     <>
+      <a href="#main" className="skip-link">
+        Skip to main content
+      </a>
       <header className="site-header" ref={headerRef}>
         <div className="tricolour" aria-hidden="true" />
         <div className="header-inner">
@@ -369,7 +392,7 @@ export function Shell({ children }) {
       </header>
 
       <div className="app-shell">
-        <main className="main-content">
+        <main id="main" ref={mainRef} tabIndex={-1} className="main-content">
           {showDemoBar && (
             <div className="demobar" role="region" aria-label="Guided demo walkthrough">
               <div className="demobar-steps">
