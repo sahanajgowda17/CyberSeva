@@ -9,16 +9,16 @@ import {
 import { getStorageStatus } from "../services/caseSyncService.js";
 
 export const MODULES = [
-  { id: "overview", label: "Overview", group: "" },
-  { id: "companion", label: "Incident Helpdesk", group: "Guided response" },
-  { id: "analyze", label: "Scam analyzer", group: "Before and during" },
-  { id: "journey", label: "Journey predictor", group: "Before and during" },
-  { id: "verify", label: "Trust verification", group: "Before and during" },
-  { id: "timeline", label: "Evidence timeline", group: "After fraud" },
-  { id: "recovery", label: "Recovery & 1930", group: "After fraud" },
-  { id: "second", label: "Second-scam shield", group: "Beyond fraud" },
-  { id: "family", label: "Family safety", group: "Beyond fraud" },
-  { id: "simulate", label: "Scam simulator", group: "Beyond fraud" }
+  { id: "overview", label: "Home", group: "" },
+  { id: "companion", label: "Get help now", group: "I need help" },
+  { id: "recovery", label: "Report to 1930 and my to-do list", group: "I need help" },
+  { id: "timeline", label: "My evidence", group: "I need help" },
+  { id: "second", label: "Fake recovery agents", group: "I need help" },
+  { id: "analyze", label: "Check a message", group: "Is this safe?" },
+  { id: "verify", label: "Check a number or website", group: "Is this safe?" },
+  { id: "journey", label: "What happens next in a scam", group: "Is this safe?" },
+  { id: "family", label: "Ask family for help", group: "Stay safe" },
+  { id: "simulate", label: "Practise spotting scams", group: "Stay safe" }
 ];
 
 export const DEMO_SEQUENCE = ["analyze", "companion", "timeline", "recovery", "second"];
@@ -47,9 +47,6 @@ function getInitialTheme() {
   try {
     const saved = localStorage.getItem("cyberseva-theme");
     if (saved === "light" || saved === "dark") return saved;
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      return "dark";
-    }
   } catch {
     // ignore storage errors
   }
