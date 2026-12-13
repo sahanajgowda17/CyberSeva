@@ -75,6 +75,7 @@ export function Shell({ children }) {
   const headerRef = useRef(null);
   const mainRef = useRef(null);
   const triggerRefs = useRef({});
+  const hoverOpenedAtRef = useRef({});
   const settingsBtnRef = useRef(null);
   const mobileMenuBtnRef = useRef(null);
   const isFirstRender = useRef(true);
@@ -175,7 +176,6 @@ export function Shell({ children }) {
             className="masthead-brand"
             href={`#${homeModule.id}`}
             onClick={e => handleNavClick(e, homeModule.id)}
-            aria-label="CyberSeva home"
           >
             <BrandMark />
             <span className="brand-copy">
@@ -204,7 +204,12 @@ export function Shell({ children }) {
                   className={`nav-dd-wrap${isOpen ? " open" : ""}`}
                   onMouseEnter={() => {
                     if (canHover()) {
-                      setOpenDropdown(group.label);
+                      setOpenDropdown(prev => {
+                        if (prev !== group.label) {
+                          hoverOpenedAtRef.current[group.label] = Date.now();
+                        }
+                        return group.label;
+                      });
                       setSettingsOpen(false);
                     }
                   }}
@@ -222,7 +227,17 @@ export function Shell({ children }) {
                     aria-haspopup="true"
                     onClick={() => {
                       setSettingsOpen(false);
-                      setOpenDropdown(prev => (prev === group.label ? null : group.label));
+                      setOpenDropdown(prev => {
+                        if (prev === group.label) {
+                          const openedAt = hoverOpenedAtRef.current[group.label] || 0;
+                          if (Date.now() - openedAt < 400) {
+                            hoverOpenedAtRef.current[group.label] = 0;
+                            return group.label;
+                          }
+                          return null;
+                        }
+                        return group.label;
+                      });
                     }}
                   >
                     <span>{group.label}</span>

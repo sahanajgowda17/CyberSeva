@@ -12,7 +12,7 @@
   --accent: #0B4084;
   --accent-ink: #FFFFFF;
   --accent-soft: #EBF2FB;
-  --saffron: #D95B00;
+  --saffron: #B34700;
   --saffron-ink: #FFFFFF;
   --saffron-soft: #FFF4EC;
   --navy-deep: #0F233D;
@@ -1036,6 +1036,7 @@ a.chip:hover {
 }
 
 .lv-critical { --lv: var(--crit); --lv-soft: var(--crit-soft); }
+:root[data-theme="dark"] .lv-critical { --lv: #F87171; }
 .lv-high { --lv: var(--high); --lv-soft: var(--high-soft); }
 .lv-medium { --lv: var(--med); --lv-soft: var(--med-soft); }
 .lv-low { --lv: var(--ok); --lv-soft: var(--ok-soft); }
