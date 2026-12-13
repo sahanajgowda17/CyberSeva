@@ -1731,6 +1731,279 @@ pre.draft {
   }
 }
 
+/* ============================================================================
+   Simplified Inner Pages, Glossary Term, StatusVerdict, Simple View & Footer
+   ============================================================================ */
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.breadcrumb a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.mod p,
+.card p {
+  max-width: 65ch;
+}
+
+.chip-btn,
+.btn {
+  min-height: 48px;
+}
+
+.btn.small,
+.chip-btn.small {
+  min-height: 40px;
+}
+
+input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.checks label,
+.check-row-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+
+.status-verdict {
+  padding: 18px 20px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line-strong);
+  border-left: 5px solid var(--lv, var(--accent));
+  background: var(--lv-soft, var(--surface-2));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.status-verdict-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-verdict-icon {
+  color: var(--lv, var(--accent));
+  flex: none;
+}
+
+.status-verdict-label {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.status-verdict-sub {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--ink-2);
+}
+
+.term-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.term-btn {
+  background: none;
+  border: none;
+  padding: 0 2px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline dotted 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.term-popover {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 50;
+  min-width: 240px;
+  max-width: 300px;
+  padding: 10px 12px;
+  border-radius: var(--r-ctrl);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.example-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--high-soft);
+  border-bottom: 2px solid var(--high);
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.landing-simple-link {
+  background: none;
+  border: none;
+  padding: 6px 4px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: #D9DEE7;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.landing-simple-link:hover {
+  color: #FFFFFF;
+}
+
+.footer-details-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.footer-details {
+  flex: 1 1 260px;
+}
+
+.footer-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink-2);
+  padding: 6px 0;
+}
+
+.confirm-dialog {
+  max-width: 420px;
+  width: calc(100% - 32px);
+  padding: 24px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(11, 18, 30, 0.65);
+}
+
+.confirm-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.next-step-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+}
+
+.journey-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.journey-node {
+  padding: 10px 14px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.journey-node.here {
+  border-color: var(--saffron);
+  background: var(--saffron-soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.journey-node.done {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ink);
+}
+
+.wrap-pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: hidden;
+  font-family: var(--f-body);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* Global Simple View */
+html[data-simple="true"] {
+  font-size: 20px;
+  line-height: 1.6;
+}
+
+html[data-simple="true"] .btn,
+html[data-simple="true"] .opt,
+html[data-simple="true"] .chip-btn {
+  min-height: 56px;
+}
+
+html[data-simple="true"] .grid2,
+html[data-simple="true"] .grid3,
+html[data-simple="true"] .comp-layout {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+html[data-simple="true"] .secondary-panel,
+html[data-simple="true"] .example-chips {
+  display: none !important;
+}
+
+html[data-simple="true"] *,
+html[data-simple="true"] *::before,
+html[data-simple="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
 @media (forced-colors: active) {
   .landing-hero-title {
     background: none;

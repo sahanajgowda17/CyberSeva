@@ -57,6 +57,8 @@ export function Shell({ children }) {
     setTheme,
     fontScale,
     setFontScale,
+    simpleView,
+    setSimpleView,
     demoMode,
     setDemoMode,
     companionSynced,
@@ -71,6 +73,7 @@ export function Shell({ children }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sessionNotice, setSessionNotice] = useState("");
+  const clearDialogRef = useRef(null);
 
   const headerRef = useRef(null);
   const mainRef = useRef(null);
@@ -161,6 +164,7 @@ export function Shell({ children }) {
 
   const demoIdx = DEMO_SEQUENCE.indexOf(route);
   const showDemoBar = demoMode && demoIdx >= 0;
+  const showExampleStrip = incident.source === "demo" && !companionSynced;
   const showSyncBanner =
     companionSynced && ["analyze", "verify", "timeline", "recovery", "second", "family"].includes(route);
 
@@ -338,6 +342,27 @@ export function Shell({ children }) {
                       </button>
                     </div>
                   </div>
+
+                  <div className="settings-row">
+                    <span className="label">Simple view</span>
+                    <span className="small muted">Bigger text, fewer options</span>
+                    <div className="seg" role="group" aria-label="Simple view">
+                      <button
+                        type="button"
+                        aria-pressed={!simpleView}
+                        onClick={() => setSimpleView(false)}
+                      >
+                        Standard
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={simpleView}
+                        onClick={() => setSimpleView(true)}
+                      >
+                        Simple
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -408,6 +433,21 @@ export function Shell({ children }) {
 
       <div className="app-shell">
         <main id="main" ref={mainRef} tabIndex={-1} className="main-content">
+          {showExampleStrip && (
+            <div className="example-strip" role="status" aria-live="polite">
+              <span>
+                <strong>EXAMPLE</strong> — this is not your case.
+              </span>
+              <button
+                type="button"
+                className="btn ghost small"
+                onClick={clearSessionData}
+              >
+                Clear example
+              </button>
+            </div>
+          )}
+
           {showDemoBar && (
             <div className="demobar" role="region" aria-label="Guided demo walkthrough">
               <div className="demobar-steps">
@@ -488,11 +528,11 @@ export function Shell({ children }) {
 
           {children}
 
-          <footer className="session-footer" aria-label="Session privacy and disclaimer">
+          <footer className="session-footer" aria-label="Privacy and disclaimer">
             <div className="session-footer-row">
-              <div className="small muted">
-                <strong>Browser-only session:</strong> No sign-in required. Incident details stay locally in your browser (<code>sessionStorage</code>) until you export them or clear your session.
-              </div>
+              <p className="small">
+                <strong>Private.</strong> Nothing leaves your device.
+              </p>
               <div className="row">
                 {sessionNotice && (
                   <span className="small muted" role="status">{sessionNotice}</span>
@@ -500,31 +540,77 @@ export function Shell({ children }) {
                 <button
                   type="button"
                   className="btn ghost small"
-                  onClick={() => {
-                    clearSessionData();
-                    setSessionNotice("Session data cleared");
-                    setTimeout(() => setSessionNotice(""), 2400);
-                  }}
+                  onClick={() => clearDialogRef.current?.showModal()}
                 >
-                  <Trash2 size={16} strokeWidth={1.5} />
-                  <span>Clear session data</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn ghost small"
-                  onClick={() => {
-                    resetToDemo();
-                    setSessionNotice("Sample demo loaded");
-                    setTimeout(() => setSessionNotice(""), 2400);
-                  }}
-                >
-                  <span>Load sample demo</span>
+                  <Trash2 size={16} strokeWidth={1.5} aria-hidden="true" />
+                  <span>Clear my data</span>
                 </button>
               </div>
             </div>
             <p className="small muted">
-              CyberSeva provides rule-based guidance and public Indian government reference sources. It does not replace police, courts, or lawyers, and cannot reverse transactions or guarantee fund recovery.
+              CyberSeva gives guidance only. It is not the police or a lawyer, and cannot promise to get your money back.
             </p>
+
+            <div className="footer-details-row">
+              <details className="footer-details">
+                <summary className="small">Privacy details</summary>
+                <p className="small muted">
+                  No sign-in is needed. What you type stays in your browser (<code>sessionStorage</code>) until you clear it or close the tab.
+                </p>
+              </details>
+
+              <details className="footer-details">
+                <summary className="small">Advanced (for developers)</summary>
+                <div className="stack-xs">
+                  <label className="check-row-top small">
+                    <input
+                      type="checkbox"
+                      checked={companion.useGemini}
+                      onChange={e => companion.setUseGemini(e.target.checked)}
+                    />
+                    <span>Enable optional Gemini API wording refinement</span>
+                  </label>
+                  {companion.useGemini && (
+                    <div className="stack-xs">
+                      <label className="label" htmlFor="footerGeminiKey">Gemini API key (memory only)</label>
+                      <input
+                        id="footerGeminiKey"
+                        type="password"
+                        value={companion.geminiKey}
+                        onChange={e => companion.setGeminiKey(e.target.value)}
+                        placeholder="AIza..."
+                      />
+                    </div>
+                  )}
+                </div>
+              </details>
+            </div>
+
+            <dialog ref={clearDialogRef} className="confirm-dialog" aria-labelledby="clear-dialog-title">
+              <h2 id="clear-dialog-title">Delete everything you typed?</h2>
+              <p className="small muted">This clears your messages, evidence, and to-do progress from this browser.</p>
+              <div className="row">
+                <button
+                  type="button"
+                  className="btn call-btn"
+                  onClick={() => {
+                    clearSessionData();
+                    clearDialogRef.current?.close();
+                    setSessionNotice("Data cleared");
+                    setTimeout(() => setSessionNotice(""), 2400);
+                  }}
+                >
+                  Delete
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => clearDialogRef.current?.close()}
+                >
+                  Cancel
+                </button>
+              </div>
+            </dialog>
           </footer>
         </main>
       </div>

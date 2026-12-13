@@ -33,8 +33,7 @@ export const DEMO_LABELS = {
 const INITIAL_BOT_MESSAGE = {
   who: "bot",
   engine: "",
-  text:
-    "I'm sorry this happened. Please don't panic or blame yourself — scammers use rehearsed scripts meant to rush people.\n\nTell me in your own words what happened (or use Voice input). You don't need technical terms. I'll help you check the urgency, see which Indian laws and reporting portals apply, and prepare a complaint draft.",
+  text: "I'm sorry this happened. It's not your fault. Tell me what happened, in your own words.",
   chips: []
 };
 
@@ -53,15 +52,24 @@ function getInitialTheme() {
   return "light";
 }
 
+function getInitialSimpleView() {
+  try {
+    return localStorage.getItem("cyberseva-simple") === "true";
+  } catch {
+    return false;
+  }
+}
+
 const VictimContext = createContext(null);
 
 export function VictimProvider({ children }) {
-  const [incident, setIncidentState] = useState(() => createDemoIncident());
+  const [incident, setIncidentState] = useState(() => createEmptyIncident());
   const [companionSynced, setCompanionSynced] = useState(false);
   const [route, setRouteState] = useState(() => resolveRouteFromHash());
   const [demoMode, setDemoMode] = useState(false);
   const [theme, setThemeState] = useState(() => getInitialTheme());
   const [fontScale, setFontScale] = useState("md");
+  const [simpleView, setSimpleViewState] = useState(() => getInitialSimpleView());
   const [recoveryDone, setRecoveryDone] = useState({});
   const [analyzerSeedText, setAnalyzerSeedText] = useState(null);
 
@@ -89,6 +97,16 @@ export function VictimProvider({ children }) {
   useEffect(() => {
     document.documentElement.setAttribute("data-scale", fontScale);
   }, [fontScale]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-simple", simpleView ? "true" : "false");
+  }, [simpleView]);
+
+  const setSimpleView = useCallback(next => {
+    const val = Boolean(next);
+    setSimpleViewState(val);
+    try { localStorage.setItem("cyberseva-simple", String(val)); } catch { /* noop */ }
+  }, []);
 
   useEffect(() => {
     const onHash = () => {
@@ -151,6 +169,7 @@ export function VictimProvider({ children }) {
   const clearSessionData = useCallback(() => {
     const empty = createEmptyIncident();
     empty.source = "companion";
+    setDemoMode(false);
     setIncidentState(empty);
     setCompanionSynced(false);
     setRecoveryDone({});
@@ -277,6 +296,8 @@ export function VictimProvider({ children }) {
     setTheme,
     fontScale,
     setFontScale,
+    simpleView,
+    setSimpleView,
     recoveryDone,
     toggleRecoveryTask,
     analyzerSeedText,
@@ -318,6 +339,8 @@ export function VictimProvider({ children }) {
     theme,
     setTheme,
     fontScale,
+    simpleView,
+    setSimpleView,
     recoveryDone,
     toggleRecoveryTask,
     analyzerSeedText,
