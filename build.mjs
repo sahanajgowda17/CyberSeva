@@ -23,7 +23,7 @@ const rawHtml = fs.readFileSync("index.html", "utf8");
 const prodHtml = rawHtml
   .replace(
     '<script type="module" src="/src/main.jsx"></script>',
-    '<link rel="stylesheet" href="/assets/app.css">\n  <script type="module" src="/assets/app.js"></script>'
+    '<link rel="stylesheet" href="./assets/app.css">\n  <script type="module" src="./assets/app.js"></script>'
   );
 
 fs.writeFileSync(path.join(DIST, "index.html"), prodHtml, "utf8");
