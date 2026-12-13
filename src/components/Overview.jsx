@@ -1,36 +1,49 @@
 import React from "react";
-import { ArrowRight, ExternalLink, MessageSquareText, Play, Search } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  ChevronRight,
+  ExternalLink,
+  MessageSquareText,
+  PhoneCall,
+  Search,
+  ShieldCheck
+} from "lucide-react";
 import { NATIONAL_CONTEXT, SCAM_TYPOLOGIES } from "../data/govDatasets.js";
 import { assessVictimRisk, buildActionPlan } from "../core/engine.js";
 import { useVictim } from "../context/VictimContext.jsx";
-import { Callout, LEVEL_LABELS } from "./ui/Primitives.jsx";
+import { LEVEL_LABELS, Pill } from "./ui/Primitives.jsx";
 
-const LIFECYCLE_GROUPS = [
+const MORE_TOOLS = [
   {
-    title: "Before and during fraud",
-    subtitle: "Detect, predict, verify, intervene",
-    items: [
-      { id: "analyze", label: "Scam analyzer", desc: "Read the requested action and manipulation tactics" },
-      { id: "journey", label: "Journey predictor", desc: "Place the call on the scam journey and predict the next step" },
-      { id: "verify", label: "Trust verification", desc: "Check who is really contacting you against official directories" }
-    ]
+    id: "recovery",
+    title: "Report to 1930 and get a complaint draft",
+    desc: "See your next steps in order and copy a draft for cybercrime.gov.in"
   },
   {
-    title: "After fraud",
-    subtitle: "Investigate, report, recover",
-    items: [
-      { id: "timeline", label: "Evidence timeline", desc: "Rebuild the incident from your evidence, separating facts from inferences" },
-      { id: "recovery", label: "Recovery & 1930", desc: "Get a prioritized plan, an editable complaint draft, and reminders" }
-    ]
+    id: "timeline",
+    title: "Keep my evidence in order",
+    desc: "List calls, messages and payments in the order they happened"
   },
   {
-    title: "Beyond fraud",
-    subtitle: "Protect, educate, prevent repeat harm",
-    items: [
-      { id: "second", label: "Second-scam shield", desc: "Spot fake recovery agents and advance-fee refund offers" },
-      { id: "family", label: "Family safety", desc: "Ask a trusted contact for help with explicit consent controls" },
-      { id: "simulate", label: "Scam simulator", desc: "Practice three realistic scenarios and measure confidence" }
-    ]
+    id: "verify",
+    title: "Is this a real bank or government number?",
+    desc: "Check a caller, link or website against official Indian records"
+  },
+  {
+    id: "journey",
+    title: "What will the scammer try next?",
+    desc: "See how a scam call unfolds step by step"
+  },
+  {
+    id: "second",
+    title: "Beware of fake recovery agents",
+    desc: "Check a follow-up message offering to get your money back for a fee"
+  },
+  {
+    id: "family",
+    title: "Ask a family member for help",
+    desc: "Share only what you choose with someone you trust"
   }
 ];
 
@@ -43,262 +56,221 @@ export function Overview() {
     startDemoWalkthrough
   } = useVictim();
 
-  const risk = assessVictimRisk(incident);
-  const cat = SCAM_TYPOLOGIES[incident.primaryCategory];
-  const plan = buildActionPlan(incident);
-  const doneCount = plan.filter(x => recoveryDone[x.id]).length;
   const isDemo = !companionSynced && incident.source === "demo";
+  const showUserCase = !isDemo && (companionSynced || Boolean(incident.rawNarrative) || incident.amountLost > 0);
 
-  const exposures = [];
-  if (incident.sharedItems.otp) exposures.push("OTP");
-  if (incident.sharedItems.upiPin) exposures.push("UPI PIN");
-  if (incident.sharedItems.apk || incident.sharedItems.screenShare) exposures.push("Remote App/APK");
-  if (incident.sharedItems.docs) exposures.push("ID Docs");
-  if (incident.sharedItems.clickedLink) exposures.push("Phishing Link");
-  if (incident.threats) exposures.push("Coercion");
-
-  const recentEvents = (incident.reportedEvents || []).slice(-3).reverse();
-  const hasTriage = Boolean(companionSynced || incident.rawNarrative || incident.amountLost > 0);
-  const hasTimeline = (incident.reportedEvents || []).length > 0;
+  const risk = showUserCase ? assessVictimRisk(incident) : null;
+  const cat = showUserCase ? SCAM_TYPOLOGIES[incident.primaryCategory] : null;
+  const plan = showUserCase ? buildActionPlan(incident) : [];
+  const doneCount = showUserCase ? plan.filter(x => recoveryDone[x.id]).length : 0;
 
   return (
-    <section className="mod" aria-labelledby="overview-title">
-      <Callout level="high" title="Public advisory">
-        No government agency, Police, CBI, ED, or RBI conducts "digital arrest" over video calls or asks you to transfer money to a "safe account". Call <strong>1930</strong> immediately for financial fraud.
-      </Callout>
-
-      <div className="hero-card">
-        <div className="eyebrow">Citizen digital fraud helpdesk</div>
-        <h1 id="overview-title">Report, verify, and recover from digital fraud step by step</h1>
-        <p className="lede">
-          Describe what happened in English, Hindi, or Kannada to triage urgency, check RBI reporting windows and Indian legal provisions, organize evidence, and prepare a complaint draft for{" "}
-          <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer">cybercrime.gov.in</a>.
+    <section className="mod home-wrap" aria-labelledby="overview-title">
+      {/* 1. Hero */}
+      <div className="home-hero">
+        <h1 id="overview-title" className="home-h1">
+          Lost money to online fraud? Act fast. Here's what to do.
+        </h1>
+        <p className="home-sub">
+          Tell us what happened in English, Hindi or Kannada. We'll guide you through each step, one at a time.
         </p>
-        <div className="hero-actions">
+        <div className="home-hero-actions">
           <button
             type="button"
-            className="btn accent big"
+            className="btn accent huge"
             onClick={() => navigate("companion")}
           >
-            <MessageSquareText size={16} strokeWidth={1.5} />
-            <span>Open Incident Helpdesk</span>
+            <MessageSquareText size={20} strokeWidth={1.75} />
+            <span>Get help now</span>
           </button>
-          <button
-            type="button"
-            className="btn ghost big"
-            onClick={startDemoWalkthrough}
-          >
-            <Play size={16} strokeWidth={1.5} />
-            <span>Start Bank KYC demo</span>
-          </button>
-          <a
-            className="quiet-link"
-            href="#analyze"
-            onClick={e => { e.preventDefault(); navigate("analyze"); }}
-          >
-            <Search size={16} strokeWidth={1.5} />
-            <span>Analyze a message</span>
+          <a className="btn ghost huge" href="tel:1930">
+            <PhoneCall size={20} strokeWidth={1.75} />
+            <span>Call 1930</span>
           </a>
         </div>
+        <p className="small muted">
+          Free. No sign-in. What you type stays on your device.
+        </p>
       </div>
 
-      {/* Live Protection Overview */}
-      <div className="card stack">
-        <div className="risk-top">
-          <div>
-            <span className="label">Live protection overview</span>
-            <h2>Current incident status and threat summary</h2>
+      {/* 2. "Your case" strip — only when visitor has a real case */}
+      {showUserCase && (
+        <div className={`card your-case lv-${risk.level}`} role="region" aria-label="Your case">
+          <div className="your-case-info">
+            <div className="row">
+              <strong>Your case</strong>
+              <Pill level={risk.level}>{LEVEL_LABELS[risk.level]}</Pill>
+            </div>
+            <p className="small">
+              {cat ? cat.label : "Reported incident"} ·{" "}
+              <span className="tabular">
+                {incident.amountLost > 0
+                  ? `₹${Number(incident.amountLost).toLocaleString("en-IN")} lost`
+                  : "₹0 lost"}
+              </span>{" "}
+              ·{" "}
+              <span className="tabular">{doneCount} of {plan.length} steps done</span>
+            </p>
           </div>
-          <span className="meta-tag">
-            {isDemo ? "Simulated demo case (Bengaluru)" : "Active session data"}
-          </span>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => navigate("recovery")}
+          >
+            <span>Continue my steps</span>
+            <ArrowRight size={16} strokeWidth={1.5} />
+          </button>
         </div>
+      )}
 
-        <div className="kpi-grid">
-          <div className={`kpi-card lv-${risk.level}`}>
-            <span className="label">Risk level</span>
-            <div className="kpi-val tabular">{LEVEL_LABELS[risk.level]}</div>
-            <div className="kpi-sub tabular">Triage score: {risk.score} / 100</div>
-          </div>
-          <div className={`kpi-card lv-${incident.amountLost > 0 ? "critical" : "medium"}`}>
-            <span className="label">Financial impact</span>
-            <div className="kpi-val tabular">
-              {incident.amountLost > 0 ? `₹${Number(incident.amountLost).toLocaleString("en-IN")}` : "₹0"}
-            </div>
-            <div className="kpi-sub">
-              {exposures.length ? exposures.join(", ") : "No credential loss logged"}
-            </div>
-          </div>
-          <div className={`kpi-card lv-${hasTimeline ? "high" : "low"}`}>
-            <span className="label">Evidence logged</span>
-            <div className="kpi-val tabular">{(incident.reportedEvents || []).length} events</div>
-            <div className="kpi-sub">{cat ? cat.label : "No incident logged"}</div>
-          </div>
-          <div className="kpi-card lv-low">
-            <span className="label">Recovery progress</span>
-            <div className="kpi-val tabular">{doneCount} of {plan.length}</div>
-            <div className="kpi-sub">
-              <a href="#recovery" onClick={e => { e.preventDefault(); navigate("recovery"); }}>
-                Open checklist and draft
-              </a>
-            </div>
-          </div>
-        </div>
+      {/* 3. What do you need help with? */}
+      <div className="stack">
+        <h2 className="home-section-title">What do you need help with?</h2>
+        <div className="grid3 help-grid">
+          <button
+            type="button"
+            className="help-card featured"
+            onClick={() => navigate("companion")}
+          >
+            <span className="help-icon-wrap">
+              <MessageSquareText size={22} strokeWidth={1.6} />
+            </span>
+            <strong className="help-title">I think I was scammed</strong>
+            <span className="help-desc">
+              Step-by-step help to report it and try to get your money back.
+            </span>
+            <span className="help-cta">
+              <span>Start now</span>
+              <ArrowRight size={16} strokeWidth={1.75} />
+            </span>
+          </button>
 
-        <div className="grid2-asym">
-          <div className="card flat stack">
-            <div className="risk-top">
-              <h3>Recent suspicious activity</h3>
-              <a
-                className="small"
-                href="#timeline"
-                onClick={e => { e.preventDefault(); navigate("timeline"); }}
-              >
-                View full timeline
-              </a>
-            </div>
-            {recentEvents.length ? (
-              <div className="act-list">
-                {recentEvents.map((ev, idx) => (
-                  <div key={idx} className="act-row">
-                    <div>
-                      <div className="small">
-                        <strong>{ev.type || "Event"}</strong> · {ev.from || "Source"}
-                      </div>
-                      <div className="small muted">
-                        {ev.text.length > 95 ? `${ev.text.slice(0, 95)}…` : ev.text}
-                      </div>
-                    </div>
-                    <span className="meta-tag mono">{ev.time || `Day ${ev.day || 1}`}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="small muted">No suspicious activity recorded yet.</p>
-            )}
-          </div>
+          <button
+            type="button"
+            className="help-card"
+            onClick={() => navigate("analyze")}
+          >
+            <span className="help-icon-wrap">
+              <Search size={22} strokeWidth={1.6} />
+            </span>
+            <strong className="help-title">Is this message or call safe?</strong>
+            <span className="help-desc">
+              Paste a message or tell us who called. We'll tell you if it looks like a scam.
+            </span>
+            <span className="help-cta">
+              <span>Check it</span>
+              <ArrowRight size={16} strokeWidth={1.75} />
+            </span>
+          </button>
 
-          <div className="card flat stack">
-            <div className="risk-top">
-              <h3>Response workflow</h3>
-              <a
-                className="small"
-                href="#companion"
-                onClick={e => { e.preventDefault(); navigate("companion"); }}
-              >
-                Continue in Helpdesk
-              </a>
-            </div>
-            <div className="stage-bar">
-              <a
-                className="stage-step on"
-                href="#analyze"
-                onClick={e => { e.preventDefault(); navigate("analyze"); }}
-              >
-                <strong>1. Detect</strong>
-                <span>Analyze message and URL</span>
-              </a>
-              <a
-                className={`stage-step${hasTriage ? " on" : ""}`}
-                href="#companion"
-                onClick={e => { e.preventDefault(); navigate("companion"); }}
-              >
-                <strong>2. Helpdesk</strong>
-                <span>Triage, laws and Q&amp;A</span>
-              </a>
-              <a
-                className={`stage-step${hasTimeline ? " on" : ""}`}
-                href="#timeline"
-                onClick={e => { e.preventDefault(); navigate("timeline"); }}
-              >
-                <strong>3. Investigate</strong>
-                <span>Evidence and chain</span>
-              </a>
-              <a
-                className={`stage-step${plan.length ? " on" : ""}`}
-                href="#recovery"
-                onClick={e => { e.preventDefault(); navigate("recovery"); }}
-              >
-                <strong>4. Recover</strong>
-                <span>1930, draft and shield</span>
-              </a>
-            </div>
-          </div>
+          <button
+            type="button"
+            className="help-card"
+            onClick={() => navigate("simulate")}
+          >
+            <span className="help-icon-wrap">
+              <ShieldCheck size={22} strokeWidth={1.6} />
+            </span>
+            <strong className="help-title">Help me stay safe</strong>
+            <span className="help-desc">
+              Practise spotting scams and set up help from someone you trust.
+            </span>
+            <span className="help-cta">
+              <span>Learn how</span>
+              <ArrowRight size={16} strokeWidth={1.75} />
+            </span>
+          </button>
         </div>
       </div>
 
-      {/* Lifecycle modules */}
-      <div className="grid3">
-        {LIFECYCLE_GROUPS.map(grp => (
-          <div key={grp.title} className="card life stack">
-            <div>
-              <h2>{grp.title}</h2>
-              <p className="muted small">{grp.subtitle}</p>
-            </div>
-            <div className="life-list">
-              {grp.items.map(item => (
-                <a
-                  key={item.id}
-                  className="life-item"
-                  href={`#${item.id}`}
-                  onClick={e => { e.preventDefault(); navigate(item.id); }}
-                >
-                  <div className="life-item-head">
-                    <strong>{item.label}</strong>
-                    <ArrowRight size={16} strokeWidth={1.5} className="muted" />
-                  </div>
-                  <span className="small muted">{item.desc}</span>
-                </a>
-              ))}
-            </div>
-          </div>
-        ))}
+      {/* 4. One-line safety tip */}
+      <div className="safety-tip" role="note">
+        <AlertCircle size={18} strokeWidth={1.6} className="safety-tip-icon" />
+        <p className="small">
+          <strong>Remember:</strong> the police, CBI, ED and RBI never ask for money over a video call and never ask you to move money to a 'safe account'.
+        </p>
       </div>
 
-      {/* Sample Walkthrough + Official Sources */}
-      <div className="grid2">
-        <div className="card flat stack">
-          <h2>Sample case walkthrough (Bengaluru)</h2>
-          <p className="small">
-            Priya receives an SMS claiming her SBI KYC expires today. Minutes later a caller posing as bank security warns her account will be blocked, asks for an OTP, gets her to install QuickSupport, and has her enter her UPI PIN. ₹9,800 is debited. The next day, a fake "recovery cell" asks for a fee to return the money.
-          </p>
-          <p className="muted small">All names, phone numbers, and transaction references in the sample case are fictional.</p>
-        </div>
-
-        <div className="card stack">
-          <div className="risk-top">
-            <h2>Official Indian cyber fraud frameworks</h2>
-            <span className="meta-tag">Verified sources</span>
-          </div>
-          <ul className="plain small">
-            {NATIONAL_CONTEXT.notes.map((note, idx) => (
-              <li key={idx}>{note}</li>
+      {/* 5. Three collapsed <details> sections */}
+      <div className="stack-xs">
+        <details className="card home-details">
+          <summary className="home-summary">
+            <span>More tools</span>
+            <ChevronRight size={18} strokeWidth={1.6} className="summary-chevron" />
+          </summary>
+          <div className="more-tools-grid">
+            {MORE_TOOLS.map(tool => (
+              <a
+                key={tool.id}
+                href={`#${tool.id}`}
+                className="more-tool-link"
+                onClick={e => {
+                  e.preventDefault();
+                  navigate(tool.id);
+                }}
+              >
+                <strong>{tool.title}</strong>
+                <span className="small muted">{tool.desc}</span>
+              </a>
             ))}
-          </ul>
-          <div className="row small">
-            <a className="chip" href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer">
-              <span>cybercrime.gov.in (I4C / MHA)</span>
-              <ExternalLink size={14} strokeWidth={1.5} />
-            </a>
-            <a className="chip" href="https://sancharsaathi.gov.in/" target="_blank" rel="noopener noreferrer">
-              <span>sancharsaathi.gov.in (Chakshu)</span>
-              <ExternalLink size={14} strokeWidth={1.5} />
-            </a>
-            <a className="chip" href="https://rbidocs.rbi.org.in/rdocs/content/pdfs/BEAWARE07032022.pdf" target="_blank" rel="noopener noreferrer">
-              <span>RBI BE(A)WARE Booklet</span>
-              <ExternalLink size={14} strokeWidth={1.5} />
-            </a>
-            <a className="chip" href="https://www.indiacode.nic.in/" target="_blank" rel="noopener noreferrer">
-              <span>India Code (IT Act &amp; BNS 2023)</span>
-              <ExternalLink size={14} strokeWidth={1.5} />
-            </a>
           </div>
-        </div>
-      </div>
+        </details>
 
-      <p className="foot">
-        This civic prototype runs locally in your browser using rule-based checks and public Indian government reference sources. It helps you prepare and organize details — it does not replace police, courts, or lawyers, and cannot reverse transactions or guarantee fund recovery.
-      </p>
+        <details className="card home-details">
+          <summary className="home-summary">
+            <span>See an example case</span>
+            <ChevronRight size={18} strokeWidth={1.6} className="summary-chevron" />
+          </summary>
+          <div className="stack home-details-body">
+            <p className="small">
+              Priya gets an SMS saying her SBI KYC expires today. A caller posing as bank security warns her account will be blocked, asks for an OTP, gets her to install QuickSupport, and has her enter her UPI PIN — ₹9,800 is taken. The next day, a fake "recovery cell" asks for a fee to return it.
+            </p>
+            <p className="small muted">All names and numbers in this example are made up.</p>
+            <div>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={startDemoWalkthrough}
+              >
+                <span>Walk me through this example</span>
+                <ArrowRight size={16} strokeWidth={1.5} />
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <details className="card home-details">
+          <summary className="home-summary">
+            <span>Official sources</span>
+            <ChevronRight size={18} strokeWidth={1.6} className="summary-chevron" />
+          </summary>
+          <div className="stack home-details-body">
+            <ul className="plain small">
+              {NATIONAL_CONTEXT.notes.map((note, idx) => (
+                <li key={idx}>{note}</li>
+              ))}
+            </ul>
+            <div className="row small">
+              <a className="chip" href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer">
+                <span>cybercrime.gov.in</span>
+                <ExternalLink size={14} strokeWidth={1.5} />
+              </a>
+              <a className="chip" href="https://sancharsaathi.gov.in/" target="_blank" rel="noopener noreferrer">
+                <span>sancharsaathi.gov.in</span>
+                <ExternalLink size={14} strokeWidth={1.5} />
+              </a>
+              <a className="chip" href="https://rbidocs.rbi.org.in/rdocs/content/pdfs/BEAWARE07032022.pdf" target="_blank" rel="noopener noreferrer">
+                <span>RBI BE(A)WARE booklet</span>
+                <ExternalLink size={14} strokeWidth={1.5} />
+              </a>
+              <a className="chip" href="https://www.indiacode.nic.in/" target="_blank" rel="noopener noreferrer">
+                <span>India Code</span>
+                <ExternalLink size={14} strokeWidth={1.5} />
+              </a>
+            </div>
+          </div>
+        </details>
+      </div>
     </section>
   );
 }
