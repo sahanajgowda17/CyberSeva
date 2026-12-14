@@ -281,7 +281,7 @@ export function Companion() {
 
               <div className="row">
                 <FlowButton
-                  text={EN_COPY.common.call1930}
+                  text={copy.common.call1930}
                   href="tel:1930"
                   variant="primary"
                   size="md"
@@ -292,9 +292,22 @@ export function Companion() {
                   className="btn"
                   onClick={() => navigate("recovery")}
                 >
-                  <span>{EN_COPY.companion.openTodoBtn}</span>
+                  <span>{copy.companion.openTodoBtn}</span>
                   <ArrowRight size={16} aria-hidden="true" />
                 </button>
+              </div>
+
+              <div>
+                <a
+                  href="#journey"
+                  className="small"
+                  onClick={e => {
+                    e.preventDefault();
+                    navigate("journey");
+                  }}
+                >
+                  Next step on your journey →
+                </a>
               </div>
 
               <details className="secondary-panel">

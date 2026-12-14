@@ -1,10 +1,11 @@
-import React, { useState } from "react";
-import { ArrowRight, Copy, ExternalLink } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Copy, ExternalLink, ImagePlus, Trash2 } from "lucide-react";
 import { analyze, secondScam } from "../core/engine.js";
+import { analyzeEvidenceText, extractTextFromImageFile } from "../core/evidenceAnalyzer.js";
 import { useVictim } from "../context/VictimContext.jsx";
-import { EN_COPY } from "@/copy/en";
 import { PLAIN_CATEGORIES, PLAIN_SHARED_ITEMS } from "@/copy/plain";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { StatusVerdict } from "@/components/ui/StatusVerdict";
 
 const mins = e =>
   (e.day || 1) * 1440 +
@@ -12,7 +13,7 @@ const mins = e =>
   Number(String(e.time || "12:00").slice(3, 5));
 
 export function Timeline() {
-  const { incident, updateIncident } = useVictim();
+  const { incident, updateIncident, copy, lang } = useVictim();
 
   const [showAdd, setShowAdd] = useState(false);
   const [evType, setEvType] = useState("SMS");
@@ -21,7 +22,22 @@ export function Timeline() {
   const [evFrom, setEvFrom] = useState("");
   const [evText, setEvText] = useState("");
   const [error, setError] = useState("");
-  const [copyStatus, setCopyStatus] = useState(EN_COPY.timeline.copyPoliceBtn);
+  const [copyStatus, setCopyStatus] = useState(copy.timeline.copyPoliceBtn);
+
+  // On-device screenshot upload & analyzer state (memory-only, never uploaded)
+  const fileInputRef = useRef(null);
+  const [shotPreviewUrl, setShotPreviewUrl] = useState("");
+  const [shotFileName, setShotFileName] = useState("");
+  const [shotText, setShotText] = useState("");
+  const [shotOcrNote, setShotOcrNote] = useState("");
+  const [shotResult, setShotResult] = useState(null);
+  const [shotAddedMsg, setShotAddedMsg] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (shotPreviewUrl) URL.revokeObjectURL(shotPreviewUrl);
+    };
+  }, [shotPreviewUrl]);
 
   const EV = [...(incident.reportedEvents || [])].sort((a, b) => mins(a) - mins(b));
   const senders = new Set(EV.map(e => e.from).filter(Boolean)).size || 1;
@@ -33,6 +49,61 @@ export function Timeline() {
   if (incident.sharedItems?.apk) sharedList.push(PLAIN_SHARED_ITEMS.apk);
   if (incident.sharedItems?.screenShare) sharedList.push(PLAIN_SHARED_ITEMS.screenShare);
   if (incident.sharedItems?.docs) sharedList.push(PLAIN_SHARED_ITEMS.docs);
+
+  const handleScreenshotSelect = async file => {
+    if (!file) return;
+    if (shotPreviewUrl) URL.revokeObjectURL(shotPreviewUrl);
+    const url = URL.createObjectURL(file);
+    setShotPreviewUrl(url);
+    setShotFileName(file.name);
+    setShotAddedMsg("");
+    setShotOcrNote("Checking screenshot on your device...");
+
+    const ocr = await extractTextFromImageFile(file);
+    if (ocr.ok && ocr.text) {
+      setShotText(ocr.text);
+      setShotOcrNote("Text read on your device.");
+      setShotResult(analyzeEvidenceText(ocr.text));
+    } else {
+      setShotText("");
+      setShotResult(analyzeEvidenceText(""));
+      setShotOcrNote("Could not read text automatically in this browser. You can type or paste what the screenshot shows below.");
+    }
+  };
+
+  const handleRemoveScreenshot = () => {
+    if (shotPreviewUrl) URL.revokeObjectURL(shotPreviewUrl);
+    setShotPreviewUrl("");
+    setShotFileName("");
+    setShotText("");
+    setShotOcrNote("");
+    setShotResult(null);
+    setShotAddedMsg("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleAddScreenshotToCase = () => {
+    if (!shotResult?.readable) return;
+    const ext = shotResult.extracted;
+    updateIncident(inc => {
+      inc.reportedEvents.push({
+        day: 1,
+        time: new Date().toTimeString().slice(0, 5),
+        type: "Screenshot",
+        from: ext.upiIds[0] || ext.phones[0] || ext.urls[0] || shotFileName || "Screenshot",
+        text: shotText.trim()
+      });
+      if (!inc.amountLost && ext.amounts[0]) {
+        inc.amountLost = Number(ext.amounts[0]) || 0;
+        inc.sharedItems.moneyTransferred = true;
+      }
+      if (!inc.txRef && ext.utrRefs[0]) inc.txRef = ext.utrRefs[0];
+      ext.upiIds.forEach(u => { if (!inc.suspectUpiIds.includes(u)) inc.suspectUpiIds.push(u); });
+      ext.phones.forEach(p => { if (!inc.suspectPhones.includes(p)) inc.suspectPhones.push(p); });
+      ext.urls.forEach(u => { if (!inc.suspectUrls.includes(u)) inc.suspectUrls.push(u); });
+    });
+    setShotAddedMsg("Added to My Evidence & your case.");
+  };
 
   const handleAdd = e => {
     e.preventDefault();
@@ -62,33 +133,143 @@ export function Timeline() {
     try {
       await navigator.clipboard.writeText(lines);
       setCopyStatus("Copied");
-      setTimeout(() => setCopyStatus(EN_COPY.timeline.copyPoliceBtn), 1600);
+      setTimeout(() => setCopyStatus(copy.timeline.copyPoliceBtn), 1600);
     } catch {
       setCopyStatus("Press Ctrl+C");
     }
   };
 
   return (
-    <section className="mod" aria-labelledby="timeline-title">
+    <section className="mod" aria-labelledby="timeline-title" lang={lang}>
       <PageHeader
         routeId="timeline"
         titleId="timeline-title"
-        title={EN_COPY.timeline.title}
-        intro={EN_COPY.timeline.intro}
+        title={copy.timeline.title}
+        intro={copy.timeline.intro}
       />
+
+      {/* Screenshot Upload & On-Device Evidence Analyzer */}
+      <div className="card stack">
+        <div className="stack-xs">
+          <h2>Check &amp; add a screenshot</h2>
+          <p className="small muted">
+            Upload a UPI receipt, bank SMS, WhatsApp chat, or call log. Checked on your device only. Nothing is uploaded.
+          </p>
+        </div>
+
+        <div className="row" style={{ flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
+          <input
+            ref={fileInputRef}
+            id="evidenceShotInput"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="sr-only"
+            onChange={e => handleScreenshotSelect(e.target.files?.[0])}
+          />
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <ImagePlus size={16} aria-hidden="true" />
+            <span>Upload a screenshot</span>
+          </button>
+          {shotFileName && (
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={handleRemoveScreenshot}
+            >
+              <Trash2 size={14} aria-hidden="true" />
+              <span>Remove ({shotFileName})</span>
+            </button>
+          )}
+        </div>
+
+        {shotPreviewUrl && (
+          <div className="stack-xs">
+            <img
+              src={shotPreviewUrl}
+              alt={`Uploaded screenshot ${shotFileName}`}
+              style={{ maxHeight: "180px", maxWidth: "100%", borderRadius: "8px", objectFit: "contain", alignSelf: "flex-start" }}
+            />
+            {shotOcrNote && <p className="small muted">{shotOcrNote}</p>}
+
+            <div>
+              <label className="label" htmlFor="shotTextFallback">
+                Text from screenshot (edit or paste if needed)
+              </label>
+              <textarea
+                id="shotTextFallback"
+                rows={3}
+                value={shotText}
+                placeholder="Paste or type the message, UTR, amount, or link shown in your screenshot..."
+                onChange={e => {
+                  const val = e.target.value;
+                  setShotText(val);
+                  setShotResult(analyzeEvidenceText(val));
+                  setShotAddedMsg("");
+                }}
+              />
+            </div>
+
+            {shotResult && !shotResult.readable && (
+              <p className="small muted">{shotResult.message}</p>
+            )}
+
+            {shotResult?.readable && (
+              <div className="stack-xs">
+                <StatusVerdict level={shotResult.analysis.level} />
+
+                {shotResult.bullets.length > 0 && (
+                  <ul className="plain small">
+                    {shotResult.bullets.map((b, idx) => (
+                      <li key={idx}>{b}</li>
+                    ))}
+                  </ul>
+                )}
+
+                {(shotResult.extracted.amounts.length > 0 ||
+                  shotResult.extracted.utrRefs.length > 0 ||
+                  shotResult.extracted.upiIds.length > 0 ||
+                  shotResult.extracted.phones.length > 0 ||
+                  shotResult.extracted.urls.length > 0) && (
+                  <div className="small muted">
+                    <strong>Extracted details:</strong>{" "}
+                    {[
+                      shotResult.extracted.amounts[0] && `Amount: ₹${shotResult.extracted.amounts[0]}`,
+                      shotResult.extracted.utrRefs[0] && `UTR/Ref: ${shotResult.extracted.utrRefs[0]}`,
+                      shotResult.extracted.upiIds[0] && `UPI: ${shotResult.extracted.upiIds[0]}`,
+                      shotResult.extracted.phones[0] && `Phone: ${shotResult.extracted.phones[0]}`,
+                      shotResult.extracted.urls[0] && `Link: ${shotResult.extracted.urls[0]}`
+                    ].filter(Boolean).join(" · ")}
+                  </div>
+                )}
+
+                <div className="row" style={{ alignItems: "center", gap: "0.75rem" }}>
+                  <button type="button" className="btn" onClick={handleAddScreenshotToCase}>
+                    Add to My Evidence &amp; Case
+                  </button>
+                  {shotAddedMsg && <span className="small" role="status">{shotAddedMsg}</span>}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {EV.length === 0 ? (
         <div className="card stack">
-          <h2>{EN_COPY.timeline.emptyTitle}</h2>
+          <h2>{copy.timeline.emptyTitle}</h2>
           <div>
             <button type="button" className="btn" onClick={() => setShowAdd(v => !v)}>
-              {EN_COPY.timeline.addBtn}
+              {copy.timeline.addBtn}
             </button>
           </div>
           <div className="stack-xs">
-            <span className="label">{EN_COPY.timeline.collectTitle}</span>
+            <span className="label">{copy.timeline.collectTitle}</span>
             <ul className="plain small">
-              {EN_COPY.timeline.collectItems.map((item, idx) => (
+              {copy.timeline.collectItems.map((item, idx) => (
                 <li key={idx}>{item}</li>
               ))}
             </ul>
@@ -126,7 +307,7 @@ export function Timeline() {
                   <p>{item.text}</p>
                   {suspicious && (
                     <details className="secondary-panel">
-                      <summary className="small">{EN_COPY.timeline.weNoticed}</summary>
+                      <summary className="small">{copy.timeline.weNoticed}</summary>
                       <p className="small muted">{suspicious}</p>
                     </details>
                   )}
@@ -141,7 +322,7 @@ export function Timeline() {
               <span>{copyStatus}</span>
             </button>
             <button type="button" className="btn ghost" onClick={() => setShowAdd(v => !v)}>
-              {EN_COPY.timeline.addBtn}
+              {copy.timeline.addBtn}
             </button>
           </div>
         </div>
@@ -195,7 +376,7 @@ export function Timeline() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          <span>{EN_COPY.timeline.nextLabel}</span>
+          <span>{copy.timeline.nextLabel}</span>
           <span className="sr-only"> (opens in a new tab)</span>
           <ExternalLink size={16} aria-hidden="true" />
         </a>

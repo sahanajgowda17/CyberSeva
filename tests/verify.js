@@ -5,6 +5,8 @@ import * as L from "../src/data/legalCorpus.js";
 import * as S from "../src/core/incidentState.js";
 import * as E from "../src/core/engine.js";
 import * as C from "../src/core/companionEngine.js";
+import * as I from "../src/core/intelligenceLayer.js";
+import * as EV from "../src/core/evidenceAnalyzer.js";
 
 let passed = 0;
 function test(name, fn) {
@@ -166,6 +168,60 @@ test("Per-clause negation does not mask actual shared items", () => {
   assert.strictEqual(inc.sharedItems.apk, true);
   assert.strictEqual(inc.sharedItems.screenShare, true);
   assert.strictEqual(inc.sharedItems.docs, true);
+});
+
+test("Intent Classifier detects financial loss, device compromise, and preventive check", () => {
+  const lossInc = S.createEmptyIncident();
+  lossInc.amountLost = 9800;
+  lossInc.elapsedHours = 0.5;
+  const r1 = I.classifyIntent("₹9,800 debited via UPI just now", lossInc);
+  assert.strictEqual(r1.intentId, "ACTIVE_FINANCIAL_LOSS");
+  assert(r1.confidence > 0.5 && r1.reasons.length > 0);
+
+  const devInc = S.createEmptyIncident();
+  devInc.sharedItems.apk = true;
+  const r2 = I.classifyIntent("Installed AnyDesk and shared OTP", devInc);
+  assert.strictEqual(r2.intentId, "ACTIVE_DEVICE_COMPROMISE");
+
+  const prevInc = S.createEmptyIncident();
+  const r3 = I.classifyIntent("Received a suspicious SMS link. Should I click?", prevInc);
+  assert.strictEqual(r3.intentId, "PREVENTIVE_CHECK");
+});
+
+test("Journey Predictor updates stages and next steps from incident state", () => {
+  const inc = S.createEmptyIncident();
+  inc.amountLost = 5000;
+  inc.elapsedHours = 1;
+  const j1 = I.predictJourney(inc, "journey", {});
+  assert.strictEqual(j1.currentStage, 1);
+  assert.strictEqual(j1.nextSteps[0].id, "call_1930");
+
+  inc.actionsTaken.called1930 = true;
+  inc.actionsTaken.informedBank = true;
+  const j2 = I.predictJourney(inc, "journey", {});
+  assert.strictEqual(j2.currentStage, 2);
+  assert.strictEqual(j2.nextSteps[0].id, "save_evidence");
+
+  inc.sharedItems.apk = true;
+  const j3 = I.predictJourney(inc, "journey", {});
+  assert.strictEqual(j3.currentStage, 1);
+  assert(j3.nextSteps.some(s => s.id === "device_cleanup"));
+});
+
+test("Evidence Screenshot Analyzer extracts details and handles empty text gracefully", () => {
+  const emptyRes = EV.analyzeEvidenceText("   ");
+  assert.strictEqual(emptyRes.readable, false);
+  assert.strictEqual(emptyRes.extracted.utrRefs.length, 0);
+  assert.strictEqual(emptyRes.extracted.amounts.length, 0);
+
+  const sampleOcr = "UPI Debit ₹9,800 to frauddesk@ybl UTR: 610299884482. Call 9876543210 or update KYC at http://sbi-kyc.xyz";
+  const res = EV.analyzeEvidenceText(sampleOcr);
+  assert.strictEqual(res.readable, true);
+  assert(res.extracted.amounts.includes("9800"));
+  assert(res.extracted.utrRefs.includes("610299884482"));
+  assert(res.extracted.upiIds.includes("frauddesk@ybl"));
+  assert(res.extracted.phones.includes("9876543210"));
+  assert(res.analysis.level === "critical" || res.analysis.level === "high");
 });
 
 console.log("\nAll " + passed + " tests passed.");
